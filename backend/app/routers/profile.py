@@ -4,7 +4,8 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from app.core.database import get_db
 from app.core.ids import user_object_id
-from app.core.mission_xp import mission_xp_for_mission_id
+from app.core import mission_rewards
+from app.core.legacy_compat import with_legacy_user_fields
 from app.core.bot_rewards import (
     ALL_BOT_IDS,
     BOT_XP_REWARD,
@@ -17,7 +18,7 @@ from app.core.bot_rewards import (
     reward_slot_for_bot,
 )
 from app.game.ranked_penalties import user_ranked_allowed
-from app.routers.game import add_xp
+from app.core.xp_curve import add_xp
 from datetime import datetime
 
 # Banner IDs eligible for the free-banner reward (awarded on defeating JR).
@@ -83,13 +84,12 @@ from app.core.auth_dep import get_current_user  # noqa: F401 — re-exported
 
 def _serialize_user(user: dict) -> dict:
     """Single source of truth for what the profile response looks like."""
-    return {
+    return with_legacy_user_fields({
         "id":                  str(user["_id"]),
         "username":            user["username"],
         "email":               user.get("email", ""),
         "level":               user.get("level", 1),
         "xp":                  user.get("xp", 0),
-        "shards":              user.get("shards", 0),
         "protocredits":        user.get("protocredits", 0),
         "elo":                 user.get("elo"),
         "ranked_rating":       user.get("ranked_rating"),
@@ -153,7 +153,7 @@ def _serialize_user(user: dict) -> dict:
         # Nullable for legacy accounts that haven't hit the friends
         # router yet; GET /api/friends/me/code will back-fill one.
         "friend_code":         user.get("friend_code"),
-    }
+    })
 
 
 class ClaimMissionBody(BaseModel):
@@ -163,65 +163,99 @@ class ClaimMissionBody(BaseModel):
     mission_id: str = Field(..., alias="missionId")
 
 
+_CLAIM_ATTEMPTS = 5
+
+
 @router.post("/claim-mission")
 async def claim_mission_reward(data: ClaimMissionBody, user_id: str = Depends(get_current_user)):
-    if data.period not in ("daily", "weekly", "permanent"):
+    period = data.period
+    period_key = (data.period_key or "").strip()
+    mission_id = (data.mission_id or "").strip()
+    if period not in ("daily", "weekly", "permanent"):
         raise HTTPException(400, "Invalid period")
-    if not (data.period_key or "").strip() or not (data.mission_id or "").strip():
+    if not period_key or not mission_id:
         raise HTTPException(400, "periodKey and missionId required")
 
-    xp_gain = mission_xp_for_mission_id(data.mission_id)
-    if xp_gain is None:
+    xp_gain = mission_rewards.mission_xp(mission_id)
+    if xp_gain is None or mission_rewards.mission_period(mission_id) != period:
         raise HTTPException(400, "Invalid mission id")
+    now = datetime.utcnow()
+    if not mission_rewards.is_current_period_key(period, period_key, now):
+        raise HTTPException(400, "This mission period has ended.")
 
     db = get_db()
     oid = user_object_id(user_id)
-    user = await db.users.find_one({"_id": oid})
-    if not user:
-        raise HTTPException(404, "User not found")
+    keys = mission_rewards.claim_keys(period, period_key, mission_id)
+    claim_key = keys[0]
 
-    claim_key = f"{data.period}:{data.period_key}:{data.mission_id}"
-    claims = user.get("mission_claims") or {}
-    if not isinstance(claims, dict):
-        claims = {}
+    # Optimistic concurrency: the write only lands if level and xp are still
+    # what we read. A parallel claim or match result makes it miss, and we
+    # re-read and re-check everything.
+    for _ in range(_CLAIM_ATTEMPTS):
+        user = await db.users.find_one({"_id": oid})
+        if not user:
+            raise HTTPException(404, "User not found")
+        claims = user.get("mission_claims") or {}
+        if not isinstance(claims, dict):
+            claims = {}
 
-    if claims.get(claim_key):
-        fresh = await db.users.find_one({"_id": oid}) or user
-        return {
-            "already_claimed": True,
-            "xp_awarded": 0,
-            "profile": _serialize_user(fresh),
-        }
+        if any(claims.get(k) for k in keys):
+            return {
+                "already_claimed": True,
+                "xp_awarded": 0,
+                "profile": _serialize_user(user),
+            }
 
-    prev_level = int(user.get("level", 1) or 1)
-    prev_xp = int(user.get("xp", 0) or 0)
-    new_level, new_xp = add_xp(prev_level, prev_xp, xp_gain)
+        limit = mission_rewards.MAX_CLAIMS_PER_PERIOD.get(period)
+        if limit is not None:
+            prefix = f"{period}:{period_key}:"
+            if sum(1 for k, v in claims.items() if v and k.startswith(prefix)) >= limit:
+                raise HTTPException(
+                    409,
+                    f"You've already claimed {limit} {period} missions this {'day' if period == 'daily' else 'week'}.",
+                )
 
-    update_doc = {"$set": {"xp": new_xp, "level": new_level, f"mission_claims.{claim_key}": True}}
-    if data.mission_id == "perm_rank_legend":
-        update_doc["$inc"] = {"shards": 10000}
+        if period == "permanent" and not mission_rewards.permanent_requirement_met(mission_id, user):
+            raise HTTPException(400, "Mission not complete yet.")
 
-    await db.users.update_one({"_id": oid}, update_doc)
+        update: dict = {}
+        created_at = user.get("created_at")
+        if isinstance(created_at, datetime) and now - created_at < mission_rewards.NEW_ACCOUNT_WINDOW:
+            used = int(user.get("new_account_mission_xp") or 0)
+            if used + xp_gain > mission_rewards.NEW_ACCOUNT_MISSION_XP_CAP:
+                raise HTTPException(
+                    403,
+                    f"New accounts can earn up to {mission_rewards.NEW_ACCOUNT_MISSION_XP_CAP:,} mission XP "
+                    "in their first 24 hours. Claim this one later.",
+                )
+            update["$inc"] = {"new_account_mission_xp": xp_gain}
+
+        new_level, new_xp = add_xp(int(user.get("level", 1) or 1), int(user.get("xp", 0) or 0), xp_gain)
+        update["$set"] = {"xp": new_xp, "level": new_level, f"mission_claims.{claim_key}": True}
+        result = await db.users.update_one(
+            {
+                "_id": oid,
+                "level": user.get("level"),
+                "xp": user.get("xp"),
+                f"mission_claims.{claim_key}": {"$exists": False},
+            },
+            update,
+        )
+        if result.modified_count == 1:
+            break
+    else:
+        raise HTTPException(409, "Couldn't claim the mission right now. Try again.")
+
     fresh = await db.users.find_one({"_id": oid}) or user
-
     try:
         from app.core import economy_watch
-        if xp_gain > 0:
-            await economy_watch.record_award(
-                db,
-                user_id=str(user_id),
-                kind=economy_watch.KIND_XP_EARNED,
-                amount=int(xp_gain),
-                source=f"mission:{data.mission_id}",
-            )
-        if data.mission_id == "perm_rank_legend":
-            await economy_watch.record_award(
-                db,
-                user_id=str(user_id),
-                kind=economy_watch.KIND_SHARDS_EARNED,
-                amount=10000,
-                source="mission:perm_rank_legend",
-            )
+        await economy_watch.record_award(
+            db,
+            user_id=str(user_id),
+            kind=economy_watch.KIND_XP_EARNED,
+            amount=int(xp_gain),
+            source=f"mission:{mission_id}",
+        )
     except Exception:
         pass
 

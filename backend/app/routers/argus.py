@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 
 from app.core import security_audit as audit
 from app.core.database import get_db_dep
-from app.routers.store import PACKAGES, SHARD_PACKAGES
+from app.core.packs import PACKAGES
 
 logger = logging.getLogger("pentaprotocol.argus")
 
@@ -23,8 +23,11 @@ router = APIRouter()
 
 
 def _package_price_inr(package_id: str, currency_type: str) -> Optional[float]:
-    table = SHARD_PACKAGES if (currency_type or "").lower() == "shards" else PACKAGES
-    pkg = table.get(package_id or "")
+    # Only ProtoCredit packs are still sold. Legacy rows in other currencies
+    # without an ``amount`` count as unknown.
+    if (currency_type or "protocredits").lower() != "protocredits":
+        return None
+    pkg = PACKAGES.get(package_id or "")
     if not pkg:
         return None
     return float(pkg["price"])
@@ -102,7 +105,7 @@ async def _revenue_from_payments(db) -> dict:
     known_inr = 0.0
     count = 0
     by_package: dict[str, dict] = {}
-    by_currency: dict[str, dict] = {"protocredits": {"count": 0, "inr": 0.0}, "shards": {"count": 0, "inr": 0.0}}
+    by_currency: dict[str, dict] = {"protocredits": {"count": 0, "inr": 0.0}}
 
     async for doc in paid_cursor:
         count += 1
@@ -171,7 +174,7 @@ async def _upi_payment_stats(db, since_7d: datetime, since_30d: datetime) -> dic
 
 
 async def _virtual_spending(db, since_30d: datetime) -> dict:
-    spend_kinds = ["protocredits_spent", "shards_spent"]
+    spend_kinds = ["protocredits_spent"]
     pipeline = [
         {"$match": {"at": {"$gte": since_30d}, "kind": {"$in": spend_kinds}}},
         {

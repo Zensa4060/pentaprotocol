@@ -48,7 +48,6 @@ export interface User {
   // ── progression ──────────────────────────────────────────────
   level: number;
   xp: number;
-  shards: number;
   protocredits: number;
 
   // ── rating ───────────────────────────────────────────────────

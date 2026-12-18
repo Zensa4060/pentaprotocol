@@ -373,8 +373,8 @@ export const HOME_TOUR: TourStep[] = [
   },
   {
     target: "currency",
-    title: "CURRENCIES",
-    line: "Shards and Protocredits. Earn them, spend them on appearance. Nothing more.",
+    title: "PROTOCREDITS",
+    line: "ProtoCredits. The only currency. Spend it on appearance. Nothing more.",
   },
   {
     target: "nav-home",

@@ -35,7 +35,6 @@ import {
 import { purchaseGridBundle, purchaseStoreItem } from "@/lib/store/api";
 import {
   PC_PACKAGES,
-  PS_PACKAGES,
   STORE_BANNERS,
   LIVE_GRID_BUNDLES,
   STORE_THEMES,
@@ -100,13 +99,13 @@ export default function StoreScreen() {
       Alert.alert("Owned", "You already own this item.");
       return;
     }
-    if (user.protocredits < item.pricePc || user.shards < item.pricePs) {
-      Alert.alert("Insufficient balance", "Not enough ProtoCredits or PentaShards.");
+    if (user.protocredits < item.pricePc) {
+      Alert.alert("Insufficient balance", `Need ${item.pricePc} ProtoCredits.`);
       return;
     }
     setBusy(item.id);
     try {
-      await purchaseStoreItem(item.id, item.pricePc, item.pricePs);
+      await purchaseStoreItem(item.id, item.pricePc);
       setPreview(null);
       Alert.alert("Purchased", `${item.label} added to your collection.`);
     } catch (err) {
@@ -141,7 +140,7 @@ export default function StoreScreen() {
       Alert.alert("Owned", "You already own this bundle.");
       return;
     }
-    const needPc = (hasBoard ? 0 : 1599) + (hasPiece ? 0 : 599);
+    const needPc = (hasBoard ? 0 : bundle.boardPrice) + (hasPiece ? 0 : bundle.piecePrice);
     if (user.protocredits < needPc) {
       Alert.alert("Insufficient balance", `Need ${needPc} ProtoCredits.`);
       return;
@@ -162,7 +161,6 @@ export default function StoreScreen() {
   const [topup, setTopup] = useState<{
     label: string;
     amount: number;
-    currency: "PC" | "PS";
     priceInr: number;
   } | null>(null);
 
@@ -172,12 +170,11 @@ export default function StoreScreen() {
 
       <HudHeader
         title="PROTOSHOP"
-        eyebrow="ACQUIRE COSMETICS · PROTOCREDITS / PENTASHARDS"
+        eyebrow="ACQUIRE COSMETICS · PROTOCREDITS"
         onBack={goBack}
         right={
           <View style={styles.wallet}>
             <CurrencyChip kind="pc" value={user?.protocredits ?? 0} size={18} />
-            <CurrencyChip kind="ps" value={user?.shards ?? 0} size={18} />
           </View>
         }
       />
@@ -198,7 +195,7 @@ export default function StoreScreen() {
                   key={item.id}
                   width={colW}
                   name={item.label}
-                  meta={`${item.pricePc} PC · +${item.pricePs} PS`}
+                  meta={`${item.pricePc} PC`}
                   pill={<StatusPill kind={isOwned ? "owned" : "acquire"} loading={busy === item.id} />}
                   onOpen={() => setPreview(item)}
                 >
@@ -315,32 +312,6 @@ export default function StoreScreen() {
                       setTopup({
                         label: p.label,
                         amount: p.credits + p.bonus,
-                        currency: "PC",
-                        priceInr: p.priceInr,
-                      })
-                    }
-                  />
-                </View>
-                <Hairline />
-              </View>
-            ))}
-            <SectionLabel label="PENTASHARDS" style={{ marginTop: space[6], marginBottom: space[2] }} />
-            {PS_PACKAGES.map((p) => (
-              <View key={`ps-${p.id}`}>
-                <View style={styles.packageRow}>
-                  <View style={{ flex: 1 }}>
-                    <Body style={styles.itemName}>{p.label}</Body>
-                    <Mono tone="dim" style={styles.itemMeta}>
-                      {(p.credits + p.bonus).toLocaleString()} PS · ₹{p.priceInr}
-                    </Mono>
-                  </View>
-                  <RowAction
-                    label="BUY"
-                    onPress={() =>
-                      setTopup({
-                        label: p.label,
-                        amount: p.credits + p.bonus,
-                        currency: "PS",
                         priceInr: p.priceInr,
                       })
                     }
@@ -359,10 +330,10 @@ export default function StoreScreen() {
           <Pressable style={styles.topupCard} onPress={() => undefined}>
             {topup ? (
               <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
-                <Eyebrow tone="accent">CHECKOUT · {topup.currency === "PC" ? "PROTOCREDITS" : "PENTASHARDS"}</Eyebrow>
+                <Eyebrow tone="accent">CHECKOUT · PROTOCREDITS</Eyebrow>
                 <Body style={{ ...styles.itemName, fontSize: 20, marginTop: space[2] }}>{topup.label}</Body>
                 <Mono tone="muted" style={{ marginTop: 2 }}>
-                  {topup.amount.toLocaleString()} {topup.currency} · ₹{topup.priceInr}
+                  {topup.amount.toLocaleString()} PC · ₹{topup.priceInr}
                 </Mono>
 
                 <View style={styles.gatewayNote}>
@@ -379,7 +350,7 @@ export default function StoreScreen() {
                 <Caption tone="muted" center style={{ marginTop: space[2], lineHeight: 18 }}>
                   This QR belongs directly to the developer. Purchases are still
                   honored — pay ₹{topup.priceInr} via any UPI app and your{" "}
-                  {topup.currency} balance is credited to this account after
+                  ProtoCredit balance is credited to this account after
                   verification.
                 </Caption>
 
@@ -408,7 +379,7 @@ export default function StoreScreen() {
                     </View>
                     <Body tone="muted" style={{ marginTop: space[3] }}>{previewGrid.description}</Body>
                     <Mono tone="dim" style={{ marginTop: space[1] }}>
-                      {previewGrid.bundlePrice} PC · board 1599 + pieces 599
+                      {previewGrid.bundlePrice} PC · board {previewGrid.boardPrice} + pieces {previewGrid.piecePrice}
                     </Mono>
                     <View style={styles.previewActions}>
                       <View style={{ flex: 1 }}>

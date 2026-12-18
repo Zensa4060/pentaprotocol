@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, EmailStr
 from bson import ObjectId
 from bson.errors import InvalidId
 from app.core.ids import user_object_id
+from app.core.legacy_compat import with_legacy_user_fields
 # Shared auth dependency — cookie-first with Authorization-header
 # fallback (Phase 3 / review finding F-03). Replaces the per-router
 # copies that each decoded the token and checked the session id.
@@ -168,7 +169,7 @@ def validate_username(username: str):
         raise HTTPException(400, "No special characters allowed")
 
 def serialize_user(user):
-    return {
+    return with_legacy_user_fields({
         "id":                  str(user["_id"]),
         "username":            user["username"],
         "email":               user.get("email", ""),
@@ -182,7 +183,6 @@ def serialize_user(user):
         "placement_matches":   user.get("placement_matches", 0),
         "is_placement":        user.get("placement_matches", 0) < 5,
         "totp_enabled":        user.get("totp_enabled", False),
-        "shards":              user.get("shards", 0),
         "protocredits":        user.get("protocredits", 0),
         "bio":                 user.get("bio", ""),
         "avatar":              user.get("avatar", None),
@@ -199,7 +199,7 @@ def serialize_user(user):
         # are reported as "completed" so we don't surprise existing players
         # with an onboarding flow they never opted into.
         "onboarding_tutorial":  user.get("onboarding_tutorial") or "completed",
-    }
+    })
 
 async def require_legal_accepted(user_id: str = Depends(get_current_user)) -> str:
     """Dependency for gameplay / store endpoints: requires an authenticated
@@ -289,7 +289,6 @@ async def register(data: UserRegister, request: Request, response: Response):
         "placement_matches":   0,
         "totp_enabled":        False,
         "totp_secret":         None,
-        "shards":              0,
         "protocredits":        0,
         "bio":                 "",
         "avatar":              None,
@@ -592,7 +591,6 @@ async def google_auth(data: GoogleAuthRequest, request: Request, response: Respo
             "wins":              0,
             "losses":            0,
             "draws":             0,
-            "shards":            0,
             "protocredits":      0,
             "totp_enabled":      False,
             "bio":               "",
@@ -1013,6 +1011,8 @@ async def delete_account(data: DeleteAccountRequest, request: Request, user_id: 
     await db.match_history.delete_many({"user_id": {"$in": [user_id, oid]}})
     await db.payments.delete_many({"user_id": user_id})
     await db.upi_payments.delete_many({"user_id": user_id})
+    await db.protocredit_ledger.delete_many({"user_id": user_id})
+    await db.archived_pentashards.delete_many({"user_id": user_id})
     await db.legal_acceptances.delete_many({"user_id": user_id})
 
     # Clean up any active matchmaking queue entries

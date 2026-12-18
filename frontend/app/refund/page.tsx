@@ -43,7 +43,7 @@ export default function RefundPage() {
           </div>
 
           <Section title="1. Overview">
-            All purchases of virtual currency (ProtoCredits and PentaShards) and in-game items on PentaProtocol are generally <strong style={{ color: "#e8e8e8" }}>final and non-refundable</strong>, due to the immediate digital nature of delivery. We have a limited exception for accidental duplicate purchases only. Payments are accepted only via <strong style={{ color: "#e8e8e8" }}>operator-verified UPI / bank-QR</strong> (INR): scan the posted QR, pay with any UPI app, and submit the bank UTR in-app so credits can be reconciled manually. By completing a purchase, you agree to this policy.
+            All purchases of virtual currency (ProtoCredits) and in-game items on PentaProtocol are generally <strong style={{ color: "#e8e8e8" }}>final and non-refundable</strong>, due to the immediate digital nature of delivery. We have a limited exception for accidental duplicate purchases only. Payments are accepted only via <strong style={{ color: "#e8e8e8" }}>operator-verified UPI / bank-QR</strong> (INR): scan the posted QR, pay with any UPI app, and submit the bank UTR in-app so credits can be reconciled manually. By completing a purchase, you agree to this policy.
             <br /><br />
             <strong style={{ color: "#e8e8e8" }}>Beta note:</strong> PentaProtocol is in open beta. Virtual-currency balances and cosmetic items may be adjusted, rebalanced, or reset as part of routine beta iteration; this does not entitle you to a refund unless the adjustment prevents you from using previously-purchased content for an extended period.
           </Section>
@@ -67,7 +67,7 @@ export default function RefundPage() {
           <Section title="3. Non-Refundable Purchases">
             The following are strictly non-refundable under all circumstances:
             <br /><br />
-            • ProtoCredits or PentaShards that have been used in whole or in part
+            • ProtoCredits that have been used in whole or in part
             <br />
             • Cosmetic bundles, boards, banners, or theme packs that have been redeemed or applied to your account
             <br />

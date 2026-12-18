@@ -47,7 +47,7 @@ const UPDATES: { date: string; items: string[]; highlight?: boolean; label?: str
     date: "2026",
     items: [
       "Ranked and custom matches with 5×5, 6×6, and 7×7 legs",
-      "Missions, battle pass-style rewards, and PentaShards",
+      "Missions and battle pass-style XP rewards",
       "Store themes, boards, and cosmetic skins",
     ],
   },
@@ -116,9 +116,8 @@ export default function PatchNotesScreen() {
         >
           <Heading style={{ marginBottom: space[2] }}>Skins & cosmetics</Heading>
           <Body tone="muted">
-            Unlock boards, piece styles, themes, and bundles in the Store. ProtoCredits and
-            PentaShards can be used on premium and shard-priced items; check Collection to equip
-            what you own.
+            Unlock boards, piece styles, themes, and bundles in the Store. Everything is priced
+            in ProtoCredits, the only currency; check Collection to equip what you own.
           </Body>
         </View>
       </ScrollView>

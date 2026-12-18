@@ -9,7 +9,7 @@ import { useAuthStore } from "@/lib/store";
 import { readBotRewards } from "@/lib/botRewards";
 import { SYROS_PFP_URL } from "@/lib/unrankedBots";
 import { bumpCollectionNavBadge, recordStoreCatalogSeen } from "@/lib/navBadgeState";
-import { PROTO_DARK_SVG, SHARDS_DARK_SVG } from "@/lib/currencyIcons";
+import { PROTO_DARK_SVG } from "@/lib/currencyIcons";
 import {
   Embers, HeatOverlay, FrostCrystals, IceOverlay,
   RedCell, IceCell, GlacierAurora, GlacierSnow,
@@ -66,13 +66,9 @@ const PACKAGES = [
   { id: "mega",    credits: 2000, price: 599, bonus: 400, label: "MEGA",    popular: false, desc: "Heavy unlocks" },
   { id: "elite",   credits: 3000, price: 799, bonus: 600, label: "ELITE",   popular: false, desc: "Power user" },
 ];
-const SHARD_PACKAGES = PACKAGES.map((p) => ({
-  ...p,
-  price: Math.max(1, Math.floor(p.price / 2)),
-}));
 const STORE_THEMES = [
-  { id: "space", label: "SPACE THEME", tagline: "Cosmic premium atmosphere", desc: "Deep-space visuals, high-contrast panels, and premium ambient glow.", preview: "linear-gradient(135deg,#020410,#0d1b4b)", unlock: "2,999 PC + 1,000 PS", price: 2999, shardPrice: 1000, purchaseId: "theme_space", boardId: "space_grid", boardLabel: "Space Board", musicLabel: "Space Ranked OST", fontLabel: "Space Font Pack", bgLabel: "Space Backgrounds", accentColor: "#4DA3FF", tags: ["PREMIUM", "THEME + BOARD"] },
-  { id: "pixel", label: "PIXEL THEME", tagline: "8-bit premium aesthetic", desc: "Retro pixel visuals, arcade contrast, and upgraded UI glow intensity.", preview: "linear-gradient(135deg,#0d1007,#1a2e0a)", unlock: "2,999 PC + 1,000 PS", price: 2999, shardPrice: 1000, purchaseId: "theme_pixel", boardId: "pixel_grid", boardLabel: "Pixel Board", musicLabel: "Pixel Ranked OST", fontLabel: "Pixel Font Pack", bgLabel: "Pixel Backgrounds", accentColor: "#A4FF3B", tags: ["PREMIUM", "THEME + BOARD"] },
+  { id: "space", label: "SPACE THEME", tagline: "Cosmic premium atmosphere", desc: "Deep-space visuals, high-contrast panels, and premium ambient glow.", preview: "linear-gradient(135deg,#020410,#0d1b4b)", unlock: "2,999 PC", price: 2999, purchaseId: "theme_space", boardId: "space_grid", boardLabel: "Space Board", musicLabel: "Space Ranked OST", fontLabel: "Space Font Pack", bgLabel: "Space Backgrounds", accentColor: "#4DA3FF", tags: ["PREMIUM", "THEME + BOARD"] },
+  { id: "pixel", label: "PIXEL THEME", tagline: "8-bit premium aesthetic", desc: "Retro pixel visuals, arcade contrast, and upgraded UI glow intensity.", preview: "linear-gradient(135deg,#0d1007,#1a2e0a)", unlock: "2,999 PC", price: 2999, purchaseId: "theme_pixel", boardId: "pixel_grid", boardLabel: "Pixel Board", musicLabel: "Pixel Ranked OST", fontLabel: "Pixel Font Pack", bgLabel: "Pixel Backgrounds", accentColor: "#A4FF3B", tags: ["PREMIUM", "THEME + BOARD"] },
 ];
 
 const THEME_MUSIC_PREVIEWS: Record<string, { key: "lobby" | "game" | "ranked"; label: string; file: string }[]> = {
@@ -146,10 +142,6 @@ function ProtoSVG({ size = 16, color }: { size?: number, color?: string }) {
   return <div style={{ width: scaled, height: scaled, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }} dangerouslySetInnerHTML={{ __html: PROTO_DARK_SVG.replace("<svg ", `<svg width="${scaled}" height="${scaled}" `) }} />;
 }
 
-function ShardSVG({ size = 16 }: { size?: number }) {
-  const scaled = Math.round(size * 2);
-  return <div style={{ width: scaled, height: scaled, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }} dangerouslySetInnerHTML={{ __html: SHARDS_DARK_SVG.replace("<svg ", `<svg width="${scaled}" height="${scaled}" `) }} />;
-}
 
 type Bundle = {
   id: string; label: string; tagline: string; desc: string;
@@ -172,8 +164,8 @@ const BUNDLES: Bundle[] = [
   { id: "bundle_bio", label: "BIO BUNDLE", tagline: "Abyss glow and bioluminescence", desc: "A deep-sea board with drifting spores, glowing creatures, and bioluminescent gridlines. Jellyfish and angler sigils pulse on placement.", boardId: "bio_grid", pieceId: "piece_bio_sigils", boardLabel: "Bio Board", pieceLabel: "Jellyfish & Angler", accentColor: "#00FFD0", bgGradient: "linear-gradient(160deg,#000a0f,#000608,#000304)", bundlePrice: 2198, boardPrice: 1599, piecePrice: 599, tags: ["BIO", "ABYSS", "BOARD + PIECES"], isIce: false, previewKind: "bio" },
   { id: "bundle_forge", label: "FORGE BUNDLE", tagline: "Molten veins and rising embers", desc: "An obsidian forge board with molten pools, glowing veins, and drifting embers. Hammer and molten sigils ignite each move.", boardId: "forge_grid", pieceId: "piece_forge_sigils", boardLabel: "Forge Board", pieceLabel: "Hammer & Molten Sigil", accentColor: "#FF6600", bgGradient: "linear-gradient(160deg,#0a0200,#150400,#080100)", bundlePrice: 2198, boardPrice: 1599, piecePrice: 599, tags: ["FORGE", "LAVA", "BOARD + PIECES"], isIce: false, previewKind: "forge" },
   { id: "bundle_void", label: "VOID BUNDLE", tagline: "Nebulae, stars, and cosmic pulses", desc: "A deep-space board with drifting nebulae, twinkling stars, shooting streaks, and a pulsing singularity. Pulsar and Quasar sigils flare on placement.", boardId: "void_grid", pieceId: "piece_void_sigils", boardLabel: "Void Board", pieceLabel: "Pulsar & Quasar", accentColor: "#8B5CF6", bgGradient: "linear-gradient(160deg,#04011a,#020110,#000008)", bundlePrice: 2198, boardPrice: 1599, piecePrice: 599, tags: ["VOID", "COSMIC", "BOARD + PIECES"], isIce: false, previewKind: "void" },
-  { id: "bundle_space", label: "SPACE BUNDLE", tagline: "Protocol rockets and satellite signals", desc: "A deep-space grid where rockets and satellites ignite on placement. Nebula drift, star twinkles, and targeting arcs light up the board.", boardId: "space_grid", pieceId: "piece_space_sigils", boardLabel: "Space Board", pieceLabel: "Rocket & Satellite", accentColor: "#00D9FF", bgGradient: "linear-gradient(160deg,#020410,#0b1a3b,#000008)", bundlePrice: 2198, boardPrice: 1599, piecePrice: 599, tags: ["SPACE", "ANIMATED", "BOARD + PIECES"], isIce: false, previewKind: "space" },
-  { id: "bundle_pixel", label: "PIXEL BUNDLE", tagline: "8-bit CRT chaos and dither glow", desc: "A chunky pixel grid with dithered tiles, CRT scanlines, and floating sprites. Coins and Hearts pop in with crisp 8-bit punch.", boardId: "pixel_grid", pieceId: "piece_pixel_sigils", boardLabel: "Pixel Board", pieceLabel: "Coin & Heart", accentColor: "#FFDD00", bgGradient: "linear-gradient(160deg,#0a0a18,#0f3460,#2d132c)", bundlePrice: 2198, boardPrice: 1599, piecePrice: 599, tags: ["PIXEL", "CRT", "BOARD + PIECES"], isIce: false, previewKind: "pixel" },
+  { id: "bundle_space", label: "SPACE BUNDLE", tagline: "Protocol rockets and satellite signals", desc: "A deep-space grid where rockets and satellites ignite on placement. Nebula drift, star twinkles, and targeting arcs light up the board.", boardId: "space_grid", pieceId: "piece_space_sigils", boardLabel: "Space Board", pieceLabel: "Rocket & Satellite", accentColor: "#00D9FF", bgGradient: "linear-gradient(160deg,#020410,#0b1a3b,#000008)", bundlePrice: 1499, boardPrice: 900, piecePrice: 599, tags: ["SPACE", "ANIMATED", "BOARD + PIECES"], isIce: false, previewKind: "space" },
+  { id: "bundle_pixel", label: "PIXEL BUNDLE", tagline: "8-bit CRT chaos and dither glow", desc: "A chunky pixel grid with dithered tiles, CRT scanlines, and floating sprites. Coins and Hearts pop in with crisp 8-bit punch.", boardId: "pixel_grid", pieceId: "piece_pixel_sigils", boardLabel: "Pixel Board", pieceLabel: "Coin & Heart", accentColor: "#FFDD00", bgGradient: "linear-gradient(160deg,#0a0a18,#0f3460,#2d132c)", bundlePrice: 1499, boardPrice: 900, piecePrice: 599, tags: ["PIXEL", "CRT", "BOARD + PIECES"], isIce: false, previewKind: "pixel" },
   { id: "bundle_tokyo", label: "TOKYO BUNDLE", tagline: "Neon rain and city glow", desc: "A neon city board with animated rain, glowing signage, reflections, and vivid grid tubes. Dragon seals and katanas flash with every move.", boardId: "tokyo_grid", pieceId: "piece_tokyo_sigils", boardLabel: "Tokyo Board", pieceLabel: "Dragon Seal & Katana", accentColor: "#FF0066", bgGradient: "linear-gradient(160deg,#040008,#070012,#030008)", bundlePrice: 2198, boardPrice: 1599, piecePrice: 599, tags: ["TOKYO", "NEON", "BOARD + PIECES"], isIce: false, previewKind: "tokyo" },
 ];
 
@@ -201,9 +193,9 @@ function resolveBundleFromSlug(raw: string): Bundle | undefined {
   );
 }
 
-type CoinBundle = { id: string; label: string; tagline: string; desc: string; accentColor: string; bgGradient: string; bundlePrice: number; shardPrice: number; purchaseId: string; tags: string[] };
+type CoinBundle = { id: string; label: string; tagline: string; desc: string; accentColor: string; bgGradient: string; bundlePrice: number; purchaseId: string; tags: string[] };
 const COIN_BUNDLES: CoinBundle[] = [
-  { id: "wraith_king_coin", label: "WRAITH KING COIN", tagline: "DOMINION & SERVITUDE — Rulebreaker toss skin", desc: "Crowned skull (PENTA) and soul portal (PROTO), spectral particles, and a full Rulebreaker toss animation. Equip the toss in Collection after unlock.", accentColor: "#aa66ee", bgGradient: "linear-gradient(160deg,#0c0618,#12041c,#06020c)", bundlePrice: 299, shardPrice: 50, purchaseId: "coin_bundle_wraith_king", tags: ["COIN", "RULEBREAKER", "BUNDLE"] },
+  { id: "wraith_king_coin", label: "WRAITH KING COIN", tagline: "DOMINION & SERVITUDE — Rulebreaker toss skin", desc: "Crowned skull (PENTA) and soul portal (PROTO), spectral particles, and a full Rulebreaker toss animation. Equip the toss in Collection after unlock.", accentColor: "#aa66ee", bgGradient: "linear-gradient(160deg,#0c0618,#12041c,#06020c)", bundlePrice: 299, purchaseId: "coin_bundle_wraith_king", tags: ["COIN", "RULEBREAKER", "BUNDLE"] },
 
 ];
 
@@ -709,13 +701,13 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
   const { user, token, updateUser } = useAuthStore();
 
   const [showBuyModal, setShowBuyModal] = useState(false);
-  const [buyCurrencyType, setBuyCurrencyType] = useState<"protocredits" | "shards">("protocredits");
   const [selectedProto, setSelectedProto] = useState("plus");
-  const [selectedShards, setSelectedShards] = useState("plus");
   // ── UPI state ──────────────────────────────────────────────────────────────
   const [showUpiModal, setShowUpiModal] = useState(false);
   const [upiStep, setUpiStep]           = useState<"qr" | "utr" | "success">("qr");
   const [upiUtr, setUpiUtr]             = useState("");
+  const [upiError, setUpiError]         = useState<string | null>(null);
+  const [upiSubmitting, setUpiSubmitting] = useState(false);
   // ──────────────────────────────────────────────────────────────────────────
   const [msg,          setMsg]          = useState<{ text: string; ok: boolean } | null>(null);
   const [hovPkg,       setHovPkg]       = useState<string | null>(null);
@@ -723,7 +715,7 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
   const [buyingId,     setBuyingId]     = useState<string | null>(null);
   const [openBundle,   setOpenBundle]   = useState<string | null>(null);
   const [openThemePreview, setOpenThemePreview] = useState<string | null>(null);
-  const [confirmBuy,   setConfirmBuy]   = useState<{ id: string, price: number, shardPrice?: number, label: string } | null>(null);
+  const [confirmBuy,   setConfirmBuy]   = useState<{ id: string, price: number, label: string } | null>(null);
   // ── Daily store rotation (server-driven, 24h) ──────────────────────────────
   const [rotation, setRotation] = useState<{ theme: string; boards: string[]; banners: string[]; expires_at: string } | null>(null);
   const [previewBundleId, setPreviewBundleId] = useState<string | null>(null);
@@ -753,13 +745,11 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
     }, STORE_HEAVY_OPEN_MS);
   };
 
-  const activePackages = buyCurrencyType === "shards" ? SHARD_PACKAGES : PACKAGES;
-  const selectedPackageId = buyCurrencyType === "shards" ? selectedShards : selectedProto;
-  const pkg = activePackages.find(p => p.id === selectedPackageId)!;
+  const selectedPackageId = selectedProto;
+  const pkg = PACKAGES.find(p => p.id === selectedPackageId)!;
   const isClassic = themeId === "classic_2" || themeId === "classic_1";
   const accent = isClassic ? "#CC0000" : t.accent;
   const balance = (user as any)?.protocredits ?? 0;
-  const shardBalance = (user as any)?.pentashards ?? (user as any)?.shards ?? 0;
   const purchasedItems: string[] = (user as any)?.purchased_items ?? [];
   // Per-tier capstone rewards — each slot is null / "pending" / "claimed".
   //   banner       ← granted when JR. (5×5 final) is defeated
@@ -877,17 +867,14 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
   useEffect(() => () => cancelStoreHeavyOpen(), []);
 
   // ── URL-driven initial state ─────────────────────────────────────────────
-  // initialSection: "buyps" | "buypc" (and legacy "buypentashards"/"buyprotocredits")
+  // initialSection: "buypc" (and legacy "buyprotocredits"). Old PentaShard
+  // links ("buyps" / "buypentashards") open the ProtoCredit top-up instead.
   // initialPreview: "sptheme" | "pxtheme" | "<bundleSlug>" (e.g. "glaciergrid")
   useEffect(() => {
     if (!initialSection) return;
     const tid = setTimeout(() => {
       const s = initialSection.toLowerCase();
-      if (s === "buyps" || s === "buypentashards" || s === "shards") {
-        setBuyCurrencyType("shards");
-        setShowBuyModal(true);
-      } else if (s === "buypc" || s === "buyprotocredits" || s === "protocredits") {
-        setBuyCurrencyType("protocredits");
+      if (["buypc", "buyprotocredits", "protocredits", "buyps", "buypentashards", "shards"].includes(s)) {
         setShowBuyModal(true);
       }
     }, STORE_HEAVY_OPEN_MS);
@@ -925,8 +912,8 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
     if (window.location.pathname !== "/store") router.push("/store");
   };
 
-  const openBuyModal = (type: "shards" | "protocredits") => {
-    pushStoreUrl(type === "shards" ? "/store/buyps" : "/store/buypc");
+  const openBuyModal = () => {
+    pushStoreUrl("/store/buypc");
   };
   const closeBuyModal = () => {
     cancelStoreHeavyOpen();
@@ -959,28 +946,22 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
 
   const cssVars = { "--font-display": t.fontDisplay, "--font-mono": t.fontMono, "--font-body": t.fontBody, "--text": t.text, "--text-muted": t.textMuted, "--border": t.border, "--accent": accent } as React.CSSProperties;
 
-  const handleBuyCosmetic = (id: string, price: number, label: string, shardPrice = 0) => {
-    if (shardPrice > 0) {
-      if (balance < price || shardBalance < shardPrice) { setOpenBundle(null); setMsg(null); openBuyModal(balance < price ? "protocredits" : "shards"); showError(`Need ${price.toLocaleString()} ProtoCredits and ${shardPrice.toLocaleString()} PentaShards.`); return; }
-    }
-    if (balance < price) { setOpenBundle(null); setMsg(null); openBuyModal("protocredits"); return; }
-    setConfirmBuy({ id, price, shardPrice, label });
+  const handleBuyCosmetic = (id: string, price: number, label: string) => {
+    if (balance < price) { setOpenBundle(null); setMsg(null); openBuyModal(); return; }
+    setConfirmBuy({ id, price, label });
   };
 
   const proceedBuyCosmetic = async () => {
     if (!confirmBuy) return;
-    const { id, price, shardPrice = 0, label } = confirmBuy;
+    const { id, price, label } = confirmBuy;
     setConfirmBuy(null); setBuyingId(id);
     const isBundlePurchase = id.startsWith("bundle_purchase_");
     const bundleData = isBundlePurchase ? BUNDLES.find(b => b.id === id.replace("bundle_purchase_", "")) : null;
     const isThemeBundlePurchase = id.startsWith("theme_bundle_");
     const themeBundleData = isThemeBundlePurchase ? STORE_THEMES.find(ti => ti.id === id.replace("theme_bundle_", "")) : null;
     try {
-      const postPurchase = async (item_id: string, p: number, sp = 0) => {
-        let safePrice = p; if (safePrice < 0) safePrice = 0;
-        let safeShardPrice = sp; if (safeShardPrice < 0) safeShardPrice = 0;
-        if (safePrice === 0 && safeShardPrice === 0) { await API.post("/api/store/purchase-item", { item_id, price: 0, shard_price: 0 }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 }); return; }
-        await API.post("/api/store/purchase-item", { item_id, price: safePrice, shard_price: safeShardPrice }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
+      const postPurchase = async (item_id: string, p: number) => {
+        await API.post("/api/store/purchase-item", { item_id, price: Math.max(0, p) }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
       };
       if (bundleData) {
         const owned = new Set(purchasedItems); const needBoard = !owned.has(bundleData.boardId); const needPiece = !owned.has(bundleData.pieceId);
@@ -992,12 +973,12 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
         const owned = new Set(purchasedItems); const themeItemId = themeBundleData.purchaseId; const boardItemId = themeBundleData.boardId;
         const needTheme = !owned.has(themeItemId); const needBoard = !owned.has(boardItemId);
         if (!needTheme && !needBoard) { setMsg({ text: "✓ Theme bundle already owned.", ok: true }); setTimeout(() => setMsg(null), 2500); return; }
-        const themeSuggested = Math.round(price * 0.7); const themeCharge = needTheme ? (needBoard ? themeSuggested : price) : 0; const boardCharge = needBoard ? (needTheme ? Math.max(0, price - themeCharge) : price) : 0;
-        const shardTarget = themeBundleData.shardPrice ?? shardPrice; const themeShardSuggested = Math.round(shardTarget * 0.7); const themeShardCharge = needTheme ? (needBoard ? themeShardSuggested : shardTarget) : 0; const boardShardCharge = needBoard ? (needTheme ? Math.max(0, shardTarget - themeShardCharge) : shardTarget) : 0;
-        if (needTheme) await postPurchase(themeItemId, themeCharge, themeShardCharge);
-        if (needBoard) await postPurchase(boardItemId, boardCharge, boardShardCharge);
+        // The server prices the theme and its board separately (70% / 30% of the bundle).
+        const themePrice = Math.round(price * 0.7); const boardPrice = price - themePrice;
+        if (needTheme) await postPurchase(themeItemId, themePrice);
+        if (needBoard) await postPurchase(boardItemId, boardPrice);
       } else {
-        await API.post("/api/store/purchase-item", { item_id: id, price, shard_price: shardPrice ?? 0 }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
+        await API.post("/api/store/purchase-item", { item_id: id, price }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
       }
       try { const me = await API.get("/api/profile/me", { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 }); updateUser(me.data); } catch {}
       bumpCollectionNavBadge(1);
@@ -1017,7 +998,7 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
     const themeOwned = item.purchaseId ? purchasedItems.includes(item.purchaseId) : false;
     const boardOwned = item.boardId ? purchasedItems.includes(item.boardId) : false;
     const owned = themeOwned && boardOwned;
-    const price = item.price ?? 0; const shardPrice = item.shardPrice ?? 0;
+    const price = item.price ?? 0;
     const glow = item.accentColor ?? accent;
     const featured = isThemeFeatured(item.purchaseId);
     return (
@@ -1043,10 +1024,10 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
           {mode === "buy" && <div style={{ fontFamily: t.fontBody, fontSize: 13, color: t.textMuted, marginBottom: 10 }}>{item.desc}</div>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const, marginBottom: 8 }}>{(item.tags ?? []).map((tag) => (<span key={tag} style={{ fontFamily: "monospace", fontSize: 9, fontWeight: 700, color: glow, background: `${glow}18`, border: `1px solid ${glow}55`, padding: "2px 7px", borderRadius: 4 }}>{tag}</span>))}</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {mode === "buy" && (owned ? (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: "#4CAF50", letterSpacing: "0.06em" }}>OWNED</div>) : (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: glow, letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" as const }}>{price.toLocaleString()} <ProtoSVG size={16} /> {shardPrice.toLocaleString()} <ShardSVG size={16} /></div>))}
+            {mode === "buy" && (owned ? (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: "#4CAF50", letterSpacing: "0.06em" }}>OWNED</div>) : (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: glow, letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" as const }}>{price.toLocaleString()} <ProtoSVG size={16} /></div>))}
             <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
               <button type="button" onClick={() => openThemePreviewUrl(item.id)} style={{ width: "100%", boxSizing: "border-box" as const, background: "rgba(0,0,0,0.35)", border: `1.5px solid ${glow}66`, borderRadius: 10, padding: "10px 12px", fontFamily: t.fontDisplay, fontSize: 11, fontWeight: 900, color: glow, cursor: "pointer" }}>VIEW PREVIEW</button>
-              {mode === "buy" && (owned ? (<button type="button" disabled style={{ width: "100%", boxSizing: "border-box" as const, background: "rgba(255,255,255,0.06)", border: `1px solid ${t.border}`, borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "rgba(255,255,255,0.65)", cursor: "not-allowed" }}>✓</button>) : (<button type="button" onClick={() => handleBuyCosmetic(`theme_bundle_${item.id}`, price, `${item.label} Bundle`, shardPrice)} disabled={!item.purchaseId || price <= 0} style={{ width: "100%", boxSizing: "border-box" as const, background: glow, border: "none", borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "#000", cursor: !item.purchaseId || price <= 0 ? "not-allowed" : "pointer", opacity: !item.purchaseId || price <= 0 ? 0.7 : 1 }}>UNLOCK</button>))}
+              {mode === "buy" && (owned ? (<button type="button" disabled style={{ width: "100%", boxSizing: "border-box" as const, background: "rgba(255,255,255,0.06)", border: `1px solid ${t.border}`, borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "rgba(255,255,255,0.65)", cursor: "not-allowed" }}>✓</button>) : (<button type="button" onClick={() => handleBuyCosmetic(`theme_bundle_${item.id}`, price, `${item.label} Bundle`)} disabled={!item.purchaseId || price <= 0} style={{ width: "100%", boxSizing: "border-box" as const, background: glow, border: "none", borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "#000", cursor: !item.purchaseId || price <= 0 ? "not-allowed" : "pointer", opacity: !item.purchaseId || price <= 0 ? 0.7 : 1 }}>UNLOCK</button>))}
             </div>
           </div>
         </div>
@@ -1123,7 +1104,7 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
       {activeBundleData && (
         <BundleModal bundle={activeBundleData} t={t} buyingId={buyingId} purchasedItems={purchasedItems} balance={balance}
           onClose={closeBundlePreview} onBuy={handleBuyCosmetic}
-          onOpenBuyCredits={() => { setOpenBundle(null); setMsg(null); openBuyModal("protocredits"); }} />
+          onOpenBuyCredits={() => { setOpenBundle(null); setMsg(null); openBuyModal(); }} />
       )}
       {activeThemePreview && (<ThemePreviewModal item={activeThemePreview} t={t} onClose={closeThemePreview} audio={audio} />)}
       {previewBundleData && (
@@ -1151,7 +1132,7 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
           {/* ── Currency cards (vertical stack) ── */}
           <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 230 }}>
             {/* ProtoCredits card */}
-            <div className="store-card" onClick={() => { setMsg(null); openBuyModal("protocredits"); }}
+            <div className="store-card" onClick={() => { setMsg(null); openBuyModal(); }}
               style={{ background: `linear-gradient(135deg, ${accent}22, ${accent}08)`, border: `2px solid ${accent}55`, borderRadius: 16, padding: "18px 20px", position: "relative", overflow: "hidden", boxShadow: `0 8px 32px ${accent}22` }}>
               <div style={{ position: "absolute", top: -20, right: -20, width: 90, height: 90, borderRadius: "50%", background: `${accent}30`, pointerEvents: "none" }} />
               <div style={{ position: "absolute", bottom: -30, left: -10, width: 70, height: 70, borderRadius: "50%", background: `${accent}15`, pointerEvents: "none" }} />
@@ -1174,28 +1155,6 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
               </div>
             </div>
 
-            {/* PentaShards card */}
-            <div className="store-card" onClick={() => { setMsg(null); openBuyModal("shards"); }}
-              style={{ background: "linear-gradient(135deg, rgba(79,195,247,0.18), rgba(79,195,247,0.06))", border: "2px solid rgba(79,195,247,0.45)", borderRadius: 16, padding: "18px 20px", position: "relative", overflow: "hidden", boxShadow: "0 8px 32px rgba(79,195,247,0.18)" }}>
-              <div style={{ position: "absolute", top: -20, right: -20, width: 90, height: 90, borderRadius: "50%", background: "rgba(79,195,247,0.22)", pointerEvents: "none" }} />
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
-                <div>
-                  <div style={{ fontFamily: t.fontMono, fontSize: 9, color: "#4FC3F7", letterSpacing: "0.22em", marginBottom: 3 }}>PENTASHARDS</div>
-                  <div style={{ fontFamily: t.fontDisplay, fontSize: 22, fontWeight: 900, color: t.text }}>PentaShards</div>
-                </div>
-                <div style={{ background: "rgba(79,195,247,0.18)", border: "1px solid rgba(79,195,247,0.4)", borderRadius: 8, padding: "4px 8px", display: "flex", alignItems: "center", gap: 4 }}>
-                  <ShardSVG size={14} />
-                  <span style={{ fontFamily: t.fontMono, fontSize: 13, fontWeight: 800, color: "#4FC3F7" }}>{shardBalance.toLocaleString()}</span>
-                </div>
-              </div>
-              <div style={{ fontFamily: t.fontBody, fontSize: 11, color: t.textMuted, marginBottom: 12 }}>From ₹25 · Shard-based rewards</div>
-              <div style={{ display: "flex", gap: 5, flexWrap: "wrap" as const, marginBottom: 14 }}>
-                {SHARD_PACKAGES.map(p => (<div key={`s_${p.id}`} style={{ fontFamily: t.fontMono, fontSize: 9, color: "#4FC3F7", background: "rgba(79,195,247,0.12)", border: "1px solid rgba(79,195,247,0.26)", borderRadius: 5, padding: "2px 6px" }}>{(p.credits + p.bonus).toLocaleString()}</div>))}
-              </div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, background: "#4FC3F7", borderRadius: 9, padding: "9px 0", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "#000", letterSpacing: "0.06em" }}>
-                <ShardSVG size={14} /> BUY PS
-              </div>
-            </div>
           </div>
         </div>
         {/* ── FEATURED ROTATION (24h) ── */}
@@ -1218,7 +1177,7 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
                 const themeOwned = item.purchaseId ? purchasedItems.includes(item.purchaseId) : false;
                 const boardOwned = item.boardId ? purchasedItems.includes(item.boardId) : false;
                 const owned = themeOwned && boardOwned;
-                const price = item.price ?? 0; const shardPrice = item.shardPrice ?? 0;
+                const price = item.price ?? 0;
                 const glow = item.accentColor ?? accent;
                 return (
                   <div className="store-card no-lift" onMouseEnter={() => setHovCard(item.id)} onMouseLeave={() => setHovCard(null)} style={{ borderRadius: 18, overflow: "hidden", border: `2px solid ${owned ? "#4CAF50" : hovCard === item.id ? glow + "CC" : glow + "66"}`, background: t.bgCard, boxShadow: owned ? `0 0 44px ${glow}44` : hovCard === item.id ? `0 0 56px ${glow}66` : `0 0 34px ${glow}33`, minHeight: 402 }}>
@@ -1244,10 +1203,10 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
                         {!owned && <div style={{ fontFamily: t.fontMono, fontSize: 9, color: t.textMuted }}>Owned now: Theme {themeOwned ? "✓" : "✗"} · Board {boardOwned ? "✓" : "✗"}</div>}
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                        {owned ? (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: "#4CAF50", letterSpacing: "0.06em" }}>OWNED</div>) : (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: glow, letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" as const }}>{price.toLocaleString()} <ProtoSVG size={16} /> {shardPrice.toLocaleString()} <ShardSVG size={16} /></div>)}
+                        {owned ? (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: "#4CAF50", letterSpacing: "0.06em" }}>OWNED</div>) : (<div style={{ fontFamily: t.fontMono, fontSize: 12, fontWeight: 900, color: glow, letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" as const }}>{price.toLocaleString()} <ProtoSVG size={16} /></div>)}
                         <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
                           <button type="button" onClick={() => openThemePreviewUrl(item.id)} style={{ width: "100%", boxSizing: "border-box" as const, background: "rgba(0,0,0,0.35)", border: `1.5px solid ${glow}66`, borderRadius: 10, padding: "10px 12px", fontFamily: t.fontDisplay, fontSize: 11, fontWeight: 900, color: glow, cursor: "pointer" }}>VIEW PREVIEW</button>
-                          {owned ? (<button type="button" disabled style={{ width: "100%", boxSizing: "border-box" as const, background: "rgba(255,255,255,0.06)", border: `1px solid ${t.border}`, borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "rgba(255,255,255,0.65)", cursor: "not-allowed" }}>✓</button>) : (<button type="button" onClick={() => handleBuyCosmetic(`theme_bundle_${item.id}`, price, `${item.label} Bundle`, shardPrice)} disabled={!item.purchaseId || price <= 0} style={{ width: "100%", boxSizing: "border-box" as const, background: glow, border: "none", borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "#000", cursor: !item.purchaseId || price <= 0 ? "not-allowed" : "pointer", opacity: !item.purchaseId || price <= 0 ? 0.7 : 1 }}>UNLOCK</button>)}
+                          {owned ? (<button type="button" disabled style={{ width: "100%", boxSizing: "border-box" as const, background: "rgba(255,255,255,0.06)", border: `1px solid ${t.border}`, borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "rgba(255,255,255,0.65)", cursor: "not-allowed" }}>✓</button>) : (<button type="button" onClick={() => handleBuyCosmetic(`theme_bundle_${item.id}`, price, `${item.label} Bundle`)} disabled={!item.purchaseId || price <= 0} style={{ width: "100%", boxSizing: "border-box" as const, background: glow, border: "none", borderRadius: 10, padding: "10px 14px", fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 900, color: "#000", cursor: !item.purchaseId || price <= 0 ? "not-allowed" : "pointer", opacity: !item.purchaseId || price <= 0 ? 0.7 : 1 }}>UNLOCK</button>)}
                         </div>
                       </div>
                     </div>
@@ -1443,23 +1402,23 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
         <div className="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) closeBuyModal(); }} style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(0,0,0,0.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
           <div className="modal-panel" style={{ background: t.bg, border: `1px solid ${t.border}`, borderRadius: 20, padding: "32px 28px", width: "100%", maxWidth: 520, maxHeight: "90vh", overflowY: "auto", position: "relative" }}>
             <button onClick={closeBuyModal} style={{ position: "absolute", top: 16, right: 16, background: `${t.border}44`, border: "none", borderRadius: 8, color: t.textMuted, width: 32, height: 32, cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
-            <div style={{ fontFamily: t.fontMono, fontSize: 11, color: buyCurrencyType === "shards" ? "#4FC3F7" : accent, letterSpacing: "0.25em", marginBottom: 8 }}>PROTOCOL STORE</div>
-            <div style={{ fontFamily: t.fontDisplay, fontSize: 28, fontWeight: 900, color: t.text, marginBottom: 4 }}>{buyCurrencyType === "shards" ? (<>BUY PENTA<span style={{ color: "#4FC3F7" }}>SHARDS</span></>) : (<>BUY PROTO<span style={{ color: accent }}>CREDITS</span></>)}</div>
-            <div style={{ fontFamily: t.fontBody, fontSize: 13, color: t.textMuted, marginBottom: 24 }}>{buyCurrencyType === "shards" ? "Use PentaShards for shard-based progression rewards." : "Use ProtoCredits to unlock cosmetics and exclusive content."}</div>
+            <div style={{ fontFamily: t.fontMono, fontSize: 11, color: accent, letterSpacing: "0.25em", marginBottom: 8 }}>PROTOCOL STORE</div>
+            <div style={{ fontFamily: t.fontDisplay, fontSize: 28, fontWeight: 900, color: t.text, marginBottom: 4 }}>BUY PROTO<span style={{ color: accent }}>CREDITS</span></div>
+            <div style={{ fontFamily: t.fontBody, fontSize: 13, color: t.textMuted, marginBottom: 24 }}>Use ProtoCredits to unlock cosmetics and exclusive content.</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 24 }}>
-              {activePackages.map(p => {
+              {PACKAGES.map(p => {
                 const isSel = selectedPackageId === p.id; const isHov = hovPkg === p.id;
                 return (
-                  <div key={p.id} className="store-pkg" onClick={() => (buyCurrencyType === "shards" ? setSelectedShards(p.id) : setSelectedProto(p.id))} onMouseEnter={() => setHovPkg(p.id)} onMouseLeave={() => setHovPkg(null)} style={{ position: "relative", background: isSel ? `${buyCurrencyType === "shards" ? "#4FC3F7" : accent}14` : isHov ? `${buyCurrencyType === "shards" ? "#4FC3F7" : accent}08` : t.bgCard, border: `2px solid ${isSel ? (buyCurrencyType === "shards" ? "#4FC3F7" : accent) : isHov ? (buyCurrencyType === "shards" ? "#4FC3F755" : accent + "55") : t.border}`, borderRadius: 12, padding: "16px 14px", boxShadow: isSel ? `0 0 20px ${buyCurrencyType === "shards" ? "#4FC3F7" : accent}22` : "none" }}>
-                    {p.popular && <div style={{ position: "absolute", top: -9, left: "50%", transform: "translateX(-50%)", background: buyCurrencyType === "shards" ? "#4FC3F7" : accent, color: "#000", fontFamily: t.fontMono, fontSize: 9, fontWeight: 800, padding: "2px 10px", borderRadius: 20, letterSpacing: "0.12em", whiteSpace: "nowrap" as const }}>POPULAR</div>}
-                    <div style={{ fontFamily: t.fontMono, fontSize: 10, color: isSel ? (buyCurrencyType === "shards" ? "#4FC3F7" : accent) : t.textMuted, letterSpacing: "0.18em", marginBottom: 6 }}>{p.label}</div>
-                    <div style={{ fontFamily: t.fontDisplay, fontSize: 28, fontWeight: 900, color: isSel ? (buyCurrencyType === "shards" ? "#4FC3F7" : accent) : t.text, lineHeight: 1, marginBottom: 2 }}>{p.credits.toLocaleString()}</div>
+                  <div key={p.id} className="store-pkg" onClick={() => setSelectedProto(p.id)} onMouseEnter={() => setHovPkg(p.id)} onMouseLeave={() => setHovPkg(null)} style={{ position: "relative", background: isSel ? `${accent}14` : isHov ? `${accent}08` : t.bgCard, border: `2px solid ${isSel ? accent : isHov ? accent + "55" : t.border}`, borderRadius: 12, padding: "16px 14px", boxShadow: isSel ? `0 0 20px ${accent}22` : "none" }}>
+                    {p.popular && <div style={{ position: "absolute", top: -9, left: "50%", transform: "translateX(-50%)", background: accent, color: "#000", fontFamily: t.fontMono, fontSize: 9, fontWeight: 800, padding: "2px 10px", borderRadius: 20, letterSpacing: "0.12em", whiteSpace: "nowrap" as const }}>POPULAR</div>}
+                    <div style={{ fontFamily: t.fontMono, fontSize: 10, color: isSel ? accent : t.textMuted, letterSpacing: "0.18em", marginBottom: 6 }}>{p.label}</div>
+                    <div style={{ fontFamily: t.fontDisplay, fontSize: 28, fontWeight: 900, color: isSel ? accent : t.text, lineHeight: 1, marginBottom: 2 }}>{p.credits.toLocaleString()}</div>
                     {p.bonus > 0 && <div style={{ fontFamily: t.fontBody, fontSize: 11, color: "#4CAF50", marginBottom: 6 }}>+{p.bonus} bonus</div>}
                     {p.bonus === 0 && <div style={{ marginBottom: 14 }} />}
-                    <div style={{ height: 1, background: isSel ? `${buyCurrencyType === "shards" ? "#4FC3F7" : accent}33` : t.border, marginBottom: 10 }} />
-                    <div style={{ fontFamily: t.fontDisplay, fontSize: 20, fontWeight: 800, color: isSel ? (buyCurrencyType === "shards" ? "#4FC3F7" : accent) : t.text }}>₹{p.price}</div>
+                    <div style={{ height: 1, background: isSel ? `${accent}33` : t.border, marginBottom: 10 }} />
+                    <div style={{ fontFamily: t.fontDisplay, fontSize: 20, fontWeight: 800, color: isSel ? accent : t.text }}>₹{p.price}</div>
                     <div style={{ fontFamily: t.fontBody, fontSize: 11, color: t.textMuted }}>{p.desc}</div>
-                    {isSel && <div style={{ position: "absolute", top: 10, right: 10, width: 18, height: 18, borderRadius: "50%", background: buyCurrencyType === "shards" ? "#4FC3F7" : accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#000", fontWeight: 900 }}>✓</div>}
+                    {isSel && <div style={{ position: "absolute", top: 10, right: 10, width: 18, height: 18, borderRadius: "50%", background: accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#000", fontWeight: 900 }}>✓</div>}
                   </div>
                 );
               })}
@@ -1467,14 +1426,14 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
             <div style={{ background: t.bgPanel || t.bgCard, border: `1px solid ${t.border}`, borderRadius: 12, padding: "16px 18px", marginBottom: 16 }}>
               <div style={{ fontFamily: t.fontMono, fontSize: 10, color: t.textMuted, letterSpacing: "0.18em", marginBottom: 12 }}>ORDER SUMMARY</div>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}><span style={{ fontFamily: t.fontBody, fontSize: 13, color: t.textMuted }}>{pkg.label} Package</span><span style={{ fontFamily: t.fontMono, fontSize: 13, color: t.text }}>₹{pkg.price}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: pkg.bonus > 0 ? 8 : 0 }}><span style={{ fontFamily: t.fontBody, fontSize: 13, color: t.textMuted }}>{buyCurrencyType === "shards" ? "PentaShards" : "ProtoCredits"}</span><span style={{ fontFamily: t.fontMono, fontSize: 13, color: buyCurrencyType === "shards" ? "#4FC3F7" : accent }}>{pkg.credits.toLocaleString()}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: pkg.bonus > 0 ? 8 : 0 }}><span style={{ fontFamily: t.fontBody, fontSize: 13, color: t.textMuted }}>ProtoCredits</span><span style={{ fontFamily: t.fontMono, fontSize: 13, color: accent }}>{pkg.credits.toLocaleString()}</span></div>
               {pkg.bonus > 0 && <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ fontFamily: t.fontBody, fontSize: 13, color: "#4CAF50" }}>Bonus Credits</span><span style={{ fontFamily: t.fontMono, fontSize: 13, color: "#4CAF50" }}>+{pkg.bonus}</span></div>}
               <div style={{ height: 1, background: t.border, margin: "12px 0" }} />
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontFamily: t.fontDisplay, fontSize: 14, fontWeight: 700, color: t.text }}>Total</span>
                 <div style={{ textAlign: "right" as const }}>
-                  <div style={{ fontFamily: t.fontDisplay, fontSize: 20, fontWeight: 900, color: buyCurrencyType === "shards" ? "#4FC3F7" : accent }}>₹{pkg.price}</div>
-                  <div style={{ fontFamily: t.fontMono, fontSize: 10, color: t.textMuted }}>{pkg.credits + pkg.bonus} {buyCurrencyType === "shards" ? "shards" : "credits"}</div>
+                  <div style={{ fontFamily: t.fontDisplay, fontSize: 20, fontWeight: 900, color: accent }}>₹{pkg.price}</div>
+                  <div style={{ fontFamily: t.fontMono, fontSize: 10, color: t.textMuted }}>{pkg.credits + pkg.bonus} credits</div>
                 </div>
               </div>
             </div>
@@ -1484,7 +1443,7 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
 
             {/* ── UPI / QR Code button (only supported path) ── */}
             <button
-              onClick={() => { setShowBuyModal(false); setUpiStep("qr"); setUpiUtr(""); setShowUpiModal(true); }}
+              onClick={() => { setShowBuyModal(false); setUpiStep("qr"); setUpiUtr(""); setUpiError(null); setShowUpiModal(true); }}
               className="store-buy-btn"
               style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg,#052e16,#166534)", border: "2px solid #16a34a", borderRadius: 10, color: "#fff", fontFamily: t.fontDisplay, fontSize: 15, fontWeight: 900, cursor: "pointer", letterSpacing: "0.06em", boxShadow: "0 0 20px rgba(22,163,74,0.4)", marginBottom: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="19" y="14" width="2" height="2"/><rect x="14" y="19" width="2" height="2"/><rect x="18" y="19" width="3" height="2"/></svg>
@@ -1492,7 +1451,7 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
             </button>
 
             <div style={{ fontFamily: t.fontBody, fontSize: 11, color: t.textMuted, textAlign: "center" as const, marginTop: 4, lineHeight: 1.6 }}>
-              UPI / bank QR (INR) — scan the posted QR, pay with any UPI app, then paste your bank UTR. Credits are verified by ops and applied within a few hours. {buyCurrencyType === "shards" ? "PentaShards" : "ProtoCredits"} are non-refundable except as stated in the Refund Policy.
+              UPI / bank QR (INR) — scan the posted QR, pay with any UPI app, then paste your bank UTR. Credits are verified by ops and applied within a few hours. ProtoCredits are non-refundable except as stated in the Refund Policy.
             </div>
           </div>
         </div>
@@ -1507,7 +1466,6 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
             <div style={{ display: "inline-block", padding: "10px 24px", background: `${accent}14`, border: `1px solid ${accent}44`, borderRadius: 12, marginBottom: 36 }}>
               <div style={{ fontFamily: t.fontMono, fontSize: 22, fontWeight: 700, color: accent, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                 {confirmBuy.price.toLocaleString()} <ProtoSVG size={22} />
-                {(confirmBuy.shardPrice ?? 0) > 0 && (<><span style={{ color: t.textMuted }}>+</span>{confirmBuy.shardPrice?.toLocaleString()} <ShardSVG size={22} /></>)}
               </div>
             </div>
             <div style={{ display: "flex", gap: 14 }}>
@@ -1562,22 +1520,38 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
                   onChange={e => setUpiUtr(e.target.value)}
                   style={{ width: "100%", boxSizing: "border-box" as const, marginBottom: 12, background: t.bgCard, border: `1px solid ${upiUtr.length > 5 ? "#16a34a" : t.border}`, borderRadius: 10, padding: "12px 14px", color: t.text, fontFamily: t.fontMono, fontSize: 14, outline: "none" }}
                 />
+                {upiError && (
+                  <div role="alert" style={{ background: `${t.danger}14`, border: `1px solid ${t.danger}`, borderRadius: 8, padding: "9px 14px", marginBottom: 12, fontFamily: t.fontBody, fontSize: 13, color: t.danger, lineHeight: 1.5 }}>
+                    {upiError}
+                  </div>
+                )}
                 <button
                   onClick={async () => {
-                    if (upiUtr.trim().length < 6) return;
+                    if (upiUtr.trim().length < 6 || upiSubmitting) return;
+                    setUpiError(null);
+                    setUpiSubmitting(true);
                     try {
                       await API.post("/api/store/upi-submit", {
                         utr:           upiUtr.trim(),
                         amount:        pkg.price,
                         package_id:    selectedPackageId,
-                        currency_type: buyCurrencyType,
+                        currency_type: "protocredits",
                       }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
-                    } catch {}
-                    setUpiStep("success");
+                      setUpiStep("success");
+                    } catch (e: any) {
+                      const detail = e?.response?.data?.detail;
+                      setUpiError(
+                        typeof detail === "string"
+                          ? `${detail} If you already paid, keep the UTR and contact support.`
+                          : "We couldn't record your UTR (network or server error). Your payment is safe: try SUBMIT again, or contact support with the UTR.",
+                      );
+                    } finally {
+                      setUpiSubmitting(false);
+                    }
                   }}
-                  disabled={upiUtr.trim().length < 6}
-                  style={{ width: "100%", padding: "13px", background: upiUtr.trim().length < 6 ? "rgba(22,163,74,0.3)" : "#16a34a", border: "none", borderRadius: 10, color: "#fff", fontFamily: t.fontDisplay, fontSize: 14, fontWeight: 900, cursor: upiUtr.trim().length < 6 ? "not-allowed" : "pointer", letterSpacing: "0.06em" }}>
-                  I HAVE PAID — SUBMIT
+                  disabled={upiUtr.trim().length < 6 || upiSubmitting}
+                  style={{ width: "100%", padding: "13px", background: upiUtr.trim().length < 6 || upiSubmitting ? "rgba(22,163,74,0.3)" : "#16a34a", border: "none", borderRadius: 10, color: "#fff", fontFamily: t.fontDisplay, fontSize: 14, fontWeight: 900, cursor: upiUtr.trim().length < 6 || upiSubmitting ? "not-allowed" : "pointer", letterSpacing: "0.06em" }}>
+                  {upiSubmitting ? "SUBMITTING…" : "I HAVE PAID — SUBMIT"}
                 </button>
               </>
             )}
@@ -1590,8 +1564,8 @@ export default function StoreScreen({ setScreenAction, themeId, audio, initialSe
                 <div style={{ fontFamily: t.fontDisplay, fontSize: 22, fontWeight: 900, color: t.text, marginBottom: 8 }}>Payment Submitted</div>
                 <div style={{ fontFamily: t.fontBody, fontSize: 14, color: t.textMuted, marginBottom: 20, lineHeight: 1.6 }}>
                   We'll verify your payment and credit{" "}
-                  <span style={{ color: buyCurrencyType === "shards" ? "#4FC3F7" : accent }}>
-                    {(pkg.credits + pkg.bonus).toLocaleString()} {buyCurrencyType === "shards" ? "PentaShards" : "ProtoCredits"}
+                  <span style={{ color: accent }}>
+                    {(pkg.credits + pkg.bonus).toLocaleString()} ProtoCredits
                   </span>{" "}
                   within a few hours.
                 </div>

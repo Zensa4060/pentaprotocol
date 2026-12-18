@@ -4,30 +4,10 @@ from app.core.database import get_db
 from app.game.engine import GameEngine
 from app.game.ranked_penalties import record_ranked_match_completed_clean
 from app.core import economy_watch
+from app.core.xp_curve import add_xp
 from bson import ObjectId
 from datetime import datetime
 router = APIRouter()
-
-def xp_for_level(level: int) -> int:
-    """
-    New level formula: 1000 + (level-1)*500
-    Level 1->2 required: 1000
-    Level 2->3 required: 1500
-    """
-    if level <= 0:
-        return 1000
-    return 1000 + (level - 1) * 500
-
-def add_xp(current_level: int, current_xp: int, gained_xp: int) -> tuple[int, int]:
-    level = current_level if current_level else 1
-    rem = current_xp + gained_xp
-    while level < 1000 and rem >= xp_for_level(level):
-        rem -= xp_for_level(level)
-        level += 1
-    if level >= 1000:
-        level = 1000
-        rem = 0
-    return min(level, 1000), rem
 
 def xp_for_result(result: str, mode: str = "multiplayer", difficulty: str = "medium") -> int:
     if mode == "bot":
@@ -370,7 +350,6 @@ async def award_ranked_match_result(
                 db,
                 user_id=str(user_id),
                 xp=int(gained_xp or 0),
-                shards=0,
                 room_code=None,
             )
         except Exception:

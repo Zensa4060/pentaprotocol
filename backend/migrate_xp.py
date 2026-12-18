@@ -3,7 +3,7 @@ import os
 import sys
 
 # Re-use the existing xp computation from pentaprotocol
-from app.routers.game import xp_for_level
+from app.core.xp_curve import xp_for_level
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 

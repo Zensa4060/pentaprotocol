@@ -1,18 +1,17 @@
 /**
  * Missions — daily / weekly / permanent, mirroring the web
- * (``frontend/lib/missionsDefinitions.ts``). Mission ids keep the
- * backend prefixes so claims validate (``backend/app/core/mission_xp.py``
- * accepts any ``d_`` / ``w_`` / ``perm_`` id; XP = 250 / 2500 / 500–10000).
+ * (``frontend/lib/missionsDefinitions.ts``). Missions pay XP only.
+ *
+ * XP comes from ``./missionRewards.generated.ts``, which is generated from
+ * the server's table (``backend/app/core/mission_rewards.py``) so the card
+ * shows exactly what a claim pays. The server checks every claim: the
+ * mission id, the current period, at most 4 daily and 4 weekly claims per
+ * period, and a cap on mission XP for accounts younger than 24 hours.
  *
  * Progress sources:
  *   - permanent : authoritative profile counters (wins / level / elo).
  *   - daily / weekly : the user's recent match history
  *     (``GET /api/profile/career``) filtered to the current period.
- *
- * BETA OFFER (new): 2 of the 4 weekly missions advertise **+50
- * ProtoCredits**. The existing ``claim-mission`` endpoint only grants
- * XP/shards, so the PC won't actually credit until a backend endpoint
- * exists — the UI labels this clearly.
  */
 
 import API from "@/lib/api";
@@ -20,6 +19,8 @@ import { ApiError } from "@/lib/profile";
 import { useAuthStore } from "@/lib/store";
 import type { CareerMatch, User } from "@/lib/types";
 import { isAxiosError } from "axios";
+
+import { missionXpForMissionId } from "./missionRewards.generated";
 
 export type MissionPeriod = "daily" | "weekly" | "permanent";
 
@@ -36,44 +37,44 @@ export interface MissionDef {
   period: MissionPeriod;
   title: string;
   description: string;
-  /** XP/shards reward copy shown on the card. */
-  rewardLabel: string;
   target: number;
-  /** Beta launch offer: ProtoCredits advertised (pending backend credit). */
-  betaProtoCredits?: number;
   progress: (ctx: ProgressCtx) => number;
 }
 
 export interface MissionView extends MissionDef {
   value: number;
   complete: boolean;
+  /** XP the claim pays (from the server's table). */
+  xp: number;
+  /** Reward copy shown on the card, e.g. "800 XP". */
+  rewardLabel: string;
 }
 
 // ── Permanent (profile-derived) ──────────────────────────────────────────────
 const PERMANENT: MissionDef[] = [
-  { id: "perm_total_wins_10", period: "permanent", title: "First Strides", description: "Win 10 games total.", rewardLabel: "XP", target: 10, progress: (c) => c.user.wins },
-  { id: "perm_total_wins_50", period: "permanent", title: "Seasoned", description: "Win 50 games total.", rewardLabel: "XP", target: 50, progress: (c) => c.user.wins },
-  { id: "perm_total_wins_100", period: "permanent", title: "Centurion", description: "Win 100 games total.", rewardLabel: "XP", target: 100, progress: (c) => c.user.wins },
-  { id: "perm_level_5", period: "permanent", title: "Level 5", description: "Reach account level 5 (unlocks ranked).", rewardLabel: "XP", target: 5, progress: (c) => c.user.level },
-  { id: "perm_level_25", period: "permanent", title: "Level 25", description: "Reach account level 25.", rewardLabel: "XP", target: 25, progress: (c) => c.user.level },
-  { id: "perm_rank_master", period: "permanent", title: "Cracked", description: "Reach CRACKED (2000 ELO).", rewardLabel: "XP", target: 2000, progress: (c) => c.user.elo ?? 0 },
-  { id: "perm_rank_legend", period: "permanent", title: "Chronicle", description: "Reach CHRONICLE (2500 ELO) — huge reward.", rewardLabel: "XP + Shards", target: 2500, progress: (c) => c.user.elo ?? 0 },
+  { id: "perm_total_wins_10", period: "permanent", title: "First Strides", description: "Win 10 games total.", target: 10, progress: (c) => c.user.wins },
+  { id: "perm_total_wins_50", period: "permanent", title: "Seasoned", description: "Win 50 games total.", target: 50, progress: (c) => c.user.wins },
+  { id: "perm_total_wins_100", period: "permanent", title: "Centurion", description: "Win 100 games total.", target: 100, progress: (c) => c.user.wins },
+  { id: "perm_level_5", period: "permanent", title: "Level 5", description: "Reach account level 5 (unlocks ranked).", target: 5, progress: (c) => c.user.level },
+  { id: "perm_level_25", period: "permanent", title: "Level 25", description: "Reach account level 25.", target: 25, progress: (c) => c.user.level },
+  { id: "perm_rank_master", period: "permanent", title: "Cracked", description: "Reach CRACKED (2000 ELO).", target: 2000, progress: (c) => c.user.elo ?? 0 },
+  { id: "perm_rank_legend", period: "permanent", title: "Chronicle", description: "Reach CHRONICLE (2500 ELO) — huge reward.", target: 2500, progress: (c) => c.user.elo ?? 0 },
 ];
 
 // ── Daily (rotating pool; 4 shown) ───────────────────────────────────────────
 const DAILY: MissionDef[] = [
-  { id: "d_total_wins_2", period: "daily", title: "Win 2 matches", description: "Quick wins today (any mode).", rewardLabel: "250 XP", target: 2, progress: (c) => c.winsToday },
-  { id: "d_total_wins_3", period: "daily", title: "Win 3 matches", description: "Three wins today (any mode).", rewardLabel: "250 XP", target: 3, progress: (c) => c.winsToday },
-  { id: "d_total_matches_3", period: "daily", title: "Play 3 matches", description: "Complete 3 matches today.", rewardLabel: "250 XP", target: 3, progress: (c) => c.matchesToday },
-  { id: "d_total_wins_5", period: "daily", title: "Win 5 matches", description: "Rack up 5 wins today.", rewardLabel: "250 XP", target: 5, progress: (c) => c.winsToday },
+  { id: "d_total_wins_2", period: "daily", title: "Win 2 matches", description: "Quick wins today (any mode).", target: 2, progress: (c) => c.winsToday },
+  { id: "d_total_wins_3", period: "daily", title: "Win 3 matches", description: "Three wins today (any mode).", target: 3, progress: (c) => c.winsToday },
+  { id: "d_total_matches_3", period: "daily", title: "Play 3 matches", description: "Complete 3 matches today.", target: 3, progress: (c) => c.matchesToday },
+  { id: "d_total_wins_5", period: "daily", title: "Win 5 matches", description: "Rack up 5 wins today.", target: 5, progress: (c) => c.winsToday },
 ];
 
-// ── Weekly (4 shown; 2 carry the 50-PC beta offer) ───────────────────────────
+// ── Weekly (4 shown) ─────────────────────────────────────────────────────────
 const WEEKLY: MissionDef[] = [
-  { id: "w_total_wins_10", period: "weekly", title: "Win 10 matches", description: "Any wins count this week.", rewardLabel: "2500 XP", target: 10, betaProtoCredits: 50, progress: (c) => c.winsThisWeek },
-  { id: "w_total_matches_25", period: "weekly", title: "Play 25 matches", description: "Complete 25 matches this week.", rewardLabel: "2500 XP", target: 25, progress: (c) => c.matchesThisWeek },
-  { id: "w_total_wins_15", period: "weekly", title: "Win 15 matches", description: "Go hard — 15 wins this week.", rewardLabel: "2500 XP", target: 15, betaProtoCredits: 50, progress: (c) => c.winsThisWeek },
-  { id: "w_total_matches_15", period: "weekly", title: "Play 15 matches", description: "Complete 15 matches this week.", rewardLabel: "2500 XP", target: 15, progress: (c) => c.matchesThisWeek },
+  { id: "w_total_wins_10", period: "weekly", title: "Win 10 matches", description: "Any wins count this week.", target: 10, progress: (c) => c.winsThisWeek },
+  { id: "w_total_matches_25", period: "weekly", title: "Play 25 matches", description: "Complete 25 matches this week.", target: 25, progress: (c) => c.matchesThisWeek },
+  { id: "w_total_wins_15", period: "weekly", title: "Win 15 matches", description: "Go hard — 15 wins this week.", target: 15, progress: (c) => c.winsThisWeek },
+  { id: "w_total_matches_15", period: "weekly", title: "Play 15 matches", description: "Complete 15 matches this week.", target: 15, progress: (c) => c.matchesThisWeek },
 ];
 
 // ── Period helpers ────────────────────────────────────────────────────────────
@@ -153,7 +154,8 @@ function buildCtx(user: User, career: CareerMatch[]): ProgressCtx {
 function toViews(defs: MissionDef[], ctx: ProgressCtx): MissionView[] {
   return defs.map((d) => {
     const value = d.progress(ctx);
-    return { ...d, value, complete: value >= d.target };
+    const xp = missionXpForMissionId(d.id);
+    return { ...d, value, complete: value >= d.target, xp, rewardLabel: `${xp.toLocaleString()} XP` };
   });
 }
 

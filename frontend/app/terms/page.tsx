@@ -65,7 +65,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="2. Description of Service">
-            PentaProtocol is a web-based multiplayer gaming platform providing competitive (Ranked) and casual (Unranked) gameplay modes, including a &quot;Placement&quot; phase for new competitive players and a single-player AI ladder with difficulty tiers. Features include a virtual goods store (ProtoCredits, PentaShards, cosmetic bundles, boards, banners, themes), a ranked ladder system with seasonal progression, missions and rank-reward progression, and user profile and collection features.
+            PentaProtocol is a web-based multiplayer gaming platform providing competitive (Ranked) and casual (Unranked) gameplay modes, including a &quot;Placement&quot; phase for new competitive players and a single-player AI ladder with difficulty tiers. Features include a virtual goods store (ProtoCredits, cosmetic bundles, boards, banners, themes), a ranked ladder system with seasonal progression, missions and rank-reward progression, and user profile and collection features.
           </Section>
 
           <Section title="3. Eligibility">
@@ -79,7 +79,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="5. Virtual Currency and In-Game Items">
-            <strong style={{ color: "#e8e8e8" }}>ProtoCredits (PC)</strong> are purchased with real money and used to unlock cosmetics and premium content. <strong style={{ color: "#e8e8e8" }}>PentaShards (PS)</strong> may be purchased or earned through gameplay.
+            <strong style={{ color: "#e8e8e8" }}>ProtoCredits (PC)</strong> are the only virtual currency on the Platform. They are purchased with real money and used to unlock cosmetics and premium content. <strong style={{ color: "#e8e8e8" }}>PentaShards (PS)</strong>, a former second currency, have been retired: they can no longer be bought, earned or spent, and existing balances were converted into XP.
             <br /><br />
             All virtual currency and in-game items are <em>licensed to you, not sold</em>. Virtual goods have no real-world monetary value, are non-transferable, cannot be traded or sold to other users, and may be modified or removed by PentaProtocol at any time. Purchases are processed by <strong style={{ color: "#e8e8e8" }}>operator-verified UPI / bank-QR transfer</strong> (INR): scan the QR published in the Store or on our Refund &amp; Cancellation Policy page, pay with any UPI app, and submit the bank UTR in-app. Credits are added after manual verification against the bank statement.
           </Section>
@@ -147,7 +147,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="11. Termination">
-            PentaProtocol may suspend or terminate your account at any time for any reason, including violation of these Terms. Upon termination, your access ceases immediately, unused ProtoCredits and PentaShards are forfeited, and no refund obligation applies except as stated in our Refund Policy.
+            PentaProtocol may suspend or terminate your account at any time for any reason, including violation of these Terms. Upon termination, your access ceases immediately, unused ProtoCredits are forfeited, and no refund obligation applies except as stated in our Refund Policy.
           </Section>
 
           <Section title="12. Governing Law and Dispute Resolution">

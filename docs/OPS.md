@@ -171,11 +171,57 @@ to reconcile *against*; the bank's transaction ledger and our
    `status: "pending"`.
 4. Ops periodically (recommended: once an hour during active hours,
    once daily otherwise) exports the bank transaction log, matches
-   UTRs, and credits users manually via the admin endpoints
-   (Phase 2.7) or a one-off Mongo update.
-5. On match, flip the `upi_payments` row's `status` to `"paid"` to
-   mark the queue handled; any row with `status != "paid"` older
-   than 7 days should be investigated or cancelled.
+   UTRs, and credits each matched payment with
+   `backend/scripts/credit_upi_payment.py` (see below). Do not edit
+   balances or `status` by hand in Atlas any more.
+5. The script moves the row `pending → crediting → paid` (or
+   `credit_failed`, e.g. the account was deleted). Any row that is not
+   `paid` after 7 days should be investigated or cancelled.
+
+ProtoCredits are the only currency. PentaShards were retired: the
+store no longer sells shard packs and `upi-submit` refuses
+`currency_type: "shards"` with HTTP 410.
+
+### Crediting a payment
+
+Run from the `backend` folder with `MONGO_URI` (and `DATABASE_NAME` if
+it isn't `pentaprotocol`) set to the database you mean to change:
+
+```sh
+# What is waiting: pending, half-finished and failed rows, plus any
+# legacy shard-pack rows that need handling by hand.
+python scripts/credit_upi_payment.py --list
+
+# Dry run for one UTR: shows the user, pack, amount and what would change.
+python scripts/credit_upi_payment.py --utr <UTR>
+
+# Credit it, after checking the UTR and amount against the bank statement.
+python scripts/credit_upi_payment.py --utr <UTR> --apply --operator <your name>
+```
+
+Safety properties (covered by `backend/tests/test_payments.py`):
+
+- **Exactly once.** The ProtoCredits and the payment reference are
+  written to the user document in one atomic update, and that update
+  only matches if the reference is not already there. Running
+  `--apply` twice, or two operators at once, credits once; the second
+  run reports "already credited".
+- **Resumable.** If a run dies half-way (row left in `crediting`), run
+  the same command again: it finishes the row without crediting twice.
+- **Ledger.** Every credit writes one `protocredit_ledger` row (unique
+  index on `ref`) with the operator name, so who credited what is on
+  record.
+- **Refusals.** The script refuses rows whose amount doesn't match the
+  canonical pack price, rows already marked `paid` with no credit
+  record (someone credited by hand: check before touching), and legacy
+  shard-pack rows.
+
+**Legacy shard-pack rows.** A `pending` row with `currency_type:
+"shards"` was submitted before PentaShards were retired. The script
+won't credit it. Decide each case with the player (normally a refund
+of the UPI payment) and note the outcome on the row. The migration
+dry run (`currency_migration/migrate_remove_shards.py`) lists every
+such row so none is missed.
 
 ### Nothing to reconcile automatically
 
@@ -184,7 +230,8 @@ script from earlier phases has been removed. The detection path for
 fraud on the UPI flow is:
 
 - `UPI_DUPLICATE_UTR` — enforced by a unique DB index; attacker
-  can't reuse someone else's UTR to collect free credits.
+  can't reuse someone else's UTR to collect free credits. Two
+  simultaneous submissions of the same UTR get a clean 400, not a 500.
 - Amount mismatch — `/api/store/upi-submit` rejects a client-claimed
   amount that doesn't match the canonical package price (also
   logged as `payment.fail`).
@@ -292,7 +339,7 @@ Verify after any Cloudflare change using the three curl commands in
 
 ## 10. Economy anomaly detection (Phase 3)
 
-`backend/app/core/economy_watch.py` records every XP / shard /
+`backend/app/core/economy_watch.py` records every XP /
 protocredit delta to the `economy_events` collection and fires
 `security_events` when:
 

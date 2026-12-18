@@ -1,18 +1,11 @@
-"use client";
-import { useApp } from "@/components/AppShell";
-import StoreScreen from "@/components/Storescreen";
+import { permanentRedirect } from "next/navigation";
 
 /**
- * /store/buyps — opens the store with the "Buy PentaShards" modal active.
+ * /store/buyps used to open the "Buy PentaShards" modal. PentaShards were
+ * retired (single-currency change), so old links now land on the
+ * ProtoCredit top-up instead. Remove this route after 2027-06-30, together
+ * with the other legacy compatibility code (backend/app/core/legacy_compat.py).
  */
-export default function StoreBuyPentaShardsPage() {
-  const ctx = useApp();
-  return (
-    <StoreScreen
-      setScreenAction={ctx.navigate}
-      themeId={ctx.themeId}
-      audio={{ pauseBgm: ctx.audio.pauseBgm, resumeBgm: ctx.audio.resumeBgm }}
-      initialSection="buyps"
-    />
-  );
+export default function StoreBuyPentaShardsRedirect() {
+  permanentRedirect("/store/buypc");
 }

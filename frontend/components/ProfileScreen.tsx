@@ -6,11 +6,10 @@ import { THEMES } from "@/lib/themes";
 import { useAuthStore } from "@/lib/store";
 import API from "@/lib/api";
 import { containsProfanity, validateUsername } from "@/lib/profanity";
-import { SHARDS_LIGHT_SVG, SHARDS_DARK_SVG, PROTO_LIGHT_SVG, PROTO_DARK_SVG } from "@/lib/currencyIcons";
+import { PROTO_LIGHT_SVG, PROTO_DARK_SVG } from "@/lib/currencyIcons";
 import { loadCustomTheme, saveCustomTheme } from "@/lib/customTheme";
 import { useBannerShineEnabled, saveBannerShineEnabled } from "@/lib/bannerShinePreference";
 import type { Screen } from "@/lib/types";
-import { getUserKey, loadMissionState } from "@/lib/missionsClient";
 import { computeLevelProgress } from "@/lib/xpLevel";
 import { BannerRenderer } from "./BannerRenderer";
 import { rankGlowVisualStrength, buildRankEmblemGlowFilter, rankHaloGradientForRank, NavRankBadge, getRank, RANKS } from "./NavBar";
@@ -298,7 +297,6 @@ export default function ProfileScreen({ themeId, onHoverAction, onClickAction, s
   const { user, token, updateUser } = useAuthStore();
   const bannerShineEnabled = useBannerShineEnabled((user as any)?.id ?? (user as any)?._id ?? null);
   const [profile, setProfile]             = useState<any>(null);
-  const [missionShardBonus, setMissionShardBonus] = useState(0);
   const [loading, setLoading]             = useState(true);
   const [profileError, setProfileError]   = useState<string | null>(null);
   const [profileFetchKey, setProfileFetchKey] = useState(0);
@@ -420,30 +418,6 @@ export default function ProfileScreen({ themeId, onHoverAction, onClickAction, s
     setEditTitle(profile.title || "newcomer");
   }, [showEdit, profile, user]);
 
-  useEffect(() => {
-    if (typeof window === "undefined" || !user) {
-      setMissionShardBonus(0);
-      return;
-    }
-    const userKey = getUserKey(user);
-    let last = -1;
-    const refresh = () => {
-      const v = loadMissionState(userKey).shardBalance || 0;
-      if (v !== last) {
-        last = v;
-        setMissionShardBonus(v);
-      }
-    };
-    refresh();
-    window.addEventListener("pp_mission_state_change", refresh);
-    window.addEventListener("storage", refresh);
-    const pollId = window.setInterval(refresh, 2000);
-    return () => {
-      window.removeEventListener("pp_mission_state_change", refresh);
-      window.removeEventListener("storage", refresh);
-      window.clearInterval(pollId);
-    };
-  }, [user]);
 
   // Sync banner whenever CollectionScreen or any other screen equips
   // something — they all fire "pp_custom_theme_changed".
@@ -777,7 +751,6 @@ export default function ProfileScreen({ themeId, onHoverAction, onClickAction, s
     { l:"Total Games", v: totalGames, c: t.text },
     { l:"Draws",       v: draws,     c: t.gold },
     { l:"ELO",         v: isPlacement ? "?" : elo,       c: isPlacement ? placementCol : rank.color },
-    { l:"Penta Shards",   v: (profile.pentashards ?? profile.shards ?? 0) + missionShardBonus, c:"#4FC3F7" },
     { l:"Proto Credits",  v: profile.protocredits || 0, c:"#FFD700" },
   ];
 
@@ -1042,27 +1015,18 @@ export default function ProfileScreen({ themeId, onHoverAction, onClickAction, s
 
       {/* ── Mobile-only currency strip ─────────────────────────────────────
           Shown only on narrow viewports (see ``.pp-prof-mobile-currencies``
-          in the <style> block above). Duplicates the Penta Shards / Proto
-          Credits balances that now live in the stats grid below so mobile
-          users see them at a glance. The nav bar's currency pills are
+          in the <style> block above). Duplicates the ProtoCredits balance
+          that lives in the stats grid below so mobile users see it at a
+          glance. The nav bar's currency pills are
           hidden on mobile to keep the top bar uncluttered. */}
       <div
         className="pp-prof-mobile-currencies"
         style={{
-          gridTemplateColumns: "1fr 1fr",
+          gridTemplateColumns: "1fr",
           gap: 10,
           marginBottom: 14,
         }}
       >
-        <div style={{ background: t.bgPanel, border: `1px solid ${t.border}`, borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 36, height: 36, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: (t.isLight ? SHARDS_LIGHT_SVG : SHARDS_DARK_SVG).replace('<svg ', '<svg width="36" height="36" ') }} />
-          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-            <div style={{ fontFamily: t.fontDisplay, fontSize: 18, fontWeight: 800, color: "#4FC3F7", lineHeight: 1.1 }}>
-              {((profile.pentashards ?? profile.shards ?? 0) + missionShardBonus).toLocaleString()}
-            </div>
-            <div style={{ fontFamily: t.fontMono, fontSize: 10, color: t.textMuted, letterSpacing: "0.12em", fontWeight: 600 }}>PENTA SHARDS</div>
-          </div>
-        </div>
         <div style={{ background: t.bgPanel, border: `1px solid ${t.border}`, borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ width: 36, height: 36, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: (t.isLight ? PROTO_LIGHT_SVG : PROTO_DARK_SVG).replace('<svg ', '<svg width="36" height="36" ') }} />
           <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -1136,13 +1100,11 @@ export default function ProfileScreen({ themeId, onHoverAction, onClickAction, s
       {/* ── Stats grid ────────────────────────────────────────────────────── */}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(136px,1fr))", gap:12, marginBottom:18 }}>
         {stats.map((s, i) => {
-          const isPenta = s.l === "Penta Shards";
           const isProto = s.l === "Proto Credits";
           return (
             <div key={i} style={{ background:t.bgCard, border:`1px solid ${t.border}`, borderRadius:10, padding:"15px 17px" }}>
               <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
                 <div style={{ fontFamily:t.fontDisplay, fontSize:24, fontWeight:700, color:s.c }}>{s.v}</div>
-                {isPenta && <div style={{ width:32, height:32, flexShrink:0 }} dangerouslySetInnerHTML={{ __html: (themeId==="classic_2"?SHARDS_LIGHT_SVG:SHARDS_DARK_SVG).replace('<svg ','<svg width="32" height="32" ') }} />}
                 {isProto && <div style={{ width:32, height:32, flexShrink:0 }} dangerouslySetInnerHTML={{ __html: (themeId==="classic_2"?PROTO_LIGHT_SVG:PROTO_DARK_SVG).replace('<svg ','<svg width="32" height="32" ') }} />}
               </div>
               <div style={{ fontFamily:t.fontMono, fontSize:13, color:t.text, letterSpacing:"0.08em", fontWeight:600 }}>{s.l.toUpperCase()}</div>
@@ -1370,7 +1332,7 @@ export default function ProfileScreen({ themeId, onHoverAction, onClickAction, s
               </div>
               <ul style={{ fontFamily:t.fontBody, fontSize:12, color:t.textMuted, lineHeight:1.8, margin:"8px 0 0", paddingLeft:18 }}>
                 <li>Erase your profile, ELO, level, and match history</li>
-                <li>Forfeit all ProtoCredits and PentaShards</li>
+                <li>Forfeit all ProtoCredits</li>
                 <li>Remove all purchased items (boards, banners, cosmetics)</li>
                 <li>Delete payment and transaction records</li>
               </ul>

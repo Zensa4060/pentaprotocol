@@ -1,13 +1,11 @@
 /**
- * Currency chip — logo + value, used wherever ProtoCredits / PentaShards
- * balances are shown (home, profile, store). Both variants render at an
- * identical size so the two chips are visually symmetric.
+ * Currency chip — logo + value, used wherever the ProtoCredits balance is
+ * shown (profile, store). ProtoCredits are the only currency.
  *
- * Logos are the official currency marks (the same ones the web NavBar
- * uses): the "PR" circle for ProtoCredits and the octagonal gem for
- * PentaShards — NOT the coin-toss coins. Stored as white-on-transparent
- * PNGs and tinted to the brand currency colours (gold PC / blue PS),
- * matching the web's coloured balances.
+ * The logo is the official currency mark (the same one the web NavBar
+ * uses): the "PR" circle — NOT the coin-toss coins. Stored as a
+ * white-on-transparent PNG and tinted to the brand gold, matching the
+ * web's coloured balance.
  */
 
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
@@ -15,13 +13,11 @@ import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "r
 import { colors, radii, space } from "@/theme/tokens";
 
 const PROTO = require("../assets/images/proto-credits.png");
-const PENTA = require("../assets/images/penta-shards.png");
 
-/** Brand currency colours (mirror web NavBar: ProtoCredits gold, PentaShards blue). */
+/** Brand currency colour (mirrors the web NavBar's ProtoCredits gold). */
 const PC_COLOR = "#FFD700";
-const PS_COLOR = "#4FC3F7";
 
-export type CurrencyKind = "pc" | "ps";
+export type CurrencyKind = "pc";
 
 export interface CurrencyChipProps {
   kind: CurrencyKind;
@@ -34,9 +30,9 @@ export interface CurrencyChipProps {
 }
 
 export function CurrencyChip({ kind, value, size = 22, variant = "inline", style }: CurrencyChipProps) {
-  const source = kind === "pc" ? PROTO : PENTA;
-  const label = kind === "pc" ? "PROTOCREDITS" : "PENTASHARDS";
-  const color = kind === "pc" ? PC_COLOR : PS_COLOR;
+  const source = PROTO;
+  const label = "PROTOCREDITS";
+  const color = PC_COLOR;
 
   if (variant === "tile") {
     return (

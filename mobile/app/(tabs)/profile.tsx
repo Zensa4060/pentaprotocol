@@ -231,10 +231,9 @@ export default function ProfileScreen() {
         </Row>
       </Stack>
 
-      {/* ── Dual-currency widget (logos) ────────────────────────── */}
+      {/* ── Currency widget (ProtoCredits, the only currency) ───── */}
       <Row gap={3}>
         <CurrencyChip kind="pc" value={user.protocredits} variant="tile" />
-        <CurrencyChip kind="ps" value={user.shards} variant="tile" />
       </Row>
 
       {/* ── Rating ──────────────────────────────────────────────── */}
@@ -306,8 +305,6 @@ export default function ProfileScreen() {
             <LevelBar progress={levelProgress(user.level, user.xp)} />
             <Divider />
             <KV left="XP to next level" right={Math.max(0, xpForLevel(user.level) - user.xp).toLocaleString()} />
-            <Divider />
-            <KV left="Shards" right={user.shards.toLocaleString()} />
             <Divider />
             <KV left="Protocredits" right={user.protocredits.toLocaleString()} />
           </Stack>

@@ -5,9 +5,9 @@ import { useAuthStore } from "@/lib/store";
 import { THEMES } from "@/lib/themes";
 import type { Screen } from "@/lib/types";
 import type { ThemeId } from "@/lib/themes";
-import { SHARDS_LIGHT_SVG, SHARDS_DARK_SVG, PROTO_LIGHT_SVG, PROTO_DARK_SVG } from "@/lib/currencyIcons";
-import { getUserKey, loadMissionState } from "@/lib/missionsClient";
+import { PROTO_LIGHT_SVG, PROTO_DARK_SVG } from "@/lib/currencyIcons";
 import { countClaimableMissions } from "@/lib/countClaimableMissions";
+import { getUserKey } from "@/lib/missionsClient";
 import { getStoreCatalogSignature } from "@/components/Storescreen";
 import {
   PP_NAV_BADGES_EVENT,
@@ -237,7 +237,6 @@ export default function NavBar({
   const [mounted, setMounted]           = useState(false);
   const [menuOpen, setMenuOpen]         = useState(false);
   const [vw, setVw]                     = useState(1440);
-  const [missionShardBonus, setMissionShardBonus] = useState(0);
   const [navBadgeTick, setNavBadgeTick] = useState(0);
   const [badgeNow, setBadgeNow]         = useState(() => Date.now());
 
@@ -360,30 +359,6 @@ export default function NavBar({
       </span>
     ) : null;
 
-  useEffect(() => {
-    if (typeof window === "undefined" || !user) {
-      setMissionShardBonus(0);
-      return;
-    }
-    const userKey = getUserKey(user);
-    let last = -1;
-    const refresh = () => {
-      const v = loadMissionState(userKey).shardBalance || 0;
-      if (v !== last) {
-        last = v;
-        setMissionShardBonus(v);
-      }
-    };
-    refresh();
-    window.addEventListener("pp_mission_state_change", refresh);
-    window.addEventListener("storage", refresh);
-    const pollId = window.setInterval(refresh, 2000);
-    return () => {
-      window.removeEventListener("pp_mission_state_change", refresh);
-      window.removeEventListener("storage", refresh);
-      window.clearInterval(pollId);
-    };
-  }, [user]);
   useEffect(() => {
     document.onfullscreenchange = () => { if (!document.fullscreenElement) setFocusMode(false); };
     return () => { document.onfullscreenchange = null; };
@@ -556,8 +531,6 @@ export default function NavBar({
     );
   };
 
-  const pentashardsBase = (user as any)?.pentashards ?? (user as any)?.shards ?? 0;
-  const pentashards = pentashardsBase + missionShardBonus;
   const protocredits = (user as any)?.protocredits ?? 0;
 
   // Nav links list for both desktop and hamburger menu. Guest mode is
@@ -623,7 +596,7 @@ export default function NavBar({
         gap: isMobile ? 6 : 10,
       }}>
 
-        {/* ── LEFT: Logo + PentaShards ── */}
+        {/* ── LEFT: Logo ── */}
         <div style={{ display: "flex", alignItems: "center", gap: isTablet ? 8 : 12, flexShrink: 0, minWidth: 0 }}>
           <div
             onClick={() => { if (!lockMultiplayerNav) navigate("home"); }}
@@ -660,20 +633,6 @@ export default function NavBar({
             />
           </div>
 
-          {/* Currency pill (PentaShards) — desktop/tablet only. On mobile the
-              same balances are rendered inline on the Profile screen to free
-              up nav-bar width for the logo, settings, and hamburger. See the
-              ProfileScreen mobile currency section. */}
-          {mounted && !lockMultiplayerNav && !isMobile && (
-            <div
-              data-tour="currency"
-              title="PentaShards: earn rewards from missions and events to redeem free skins in the Store."
-              style={{ display: "flex", alignItems: "center", gap: 3, fontFamily: t.fontMono, fontSize: CURRENCY_FONT, fontWeight: 700, letterSpacing: "0.02em" }}
-            >
-              <div style={{ width: CURRENCY_SZ, height: CURRENCY_SZ, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: (t.isLight ? SHARDS_LIGHT_SVG : SHARDS_DARK_SVG).replace("<svg ", `<svg width="${CURRENCY_SZ}" height="${CURRENCY_SZ}" `) }} />
-              <span style={{ color: "#4FC3F7" }}>{pentashards}</span>
-            </div>
-          )}
         </div>
 
         {/* ── CENTER: nav links (desktop & tablet) ── */}
@@ -721,7 +680,8 @@ export default function NavBar({
           {/* ProtoCredits — hidden during multiplayer and on mobile */}
           {mounted && !lockMultiplayerNav && !isMobile && (
             <div
-              title="ProtoCredits: premium currency to buy skins, themes, and bundles in the Store."
+              data-tour="currency"
+              title="ProtoCredits: the game's currency for skins, themes, and bundles in the Store."
               style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: t.fontMono, fontSize: CURRENCY_FONT, fontWeight: 700 }}
             >
               <div style={{ width: CURRENCY_SZ, height: CURRENCY_SZ, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: (t.isLight ? PROTO_LIGHT_SVG : PROTO_DARK_SVG).replace("<svg ", `<svg width="${CURRENCY_SZ}" height="${CURRENCY_SZ}" `) }} />

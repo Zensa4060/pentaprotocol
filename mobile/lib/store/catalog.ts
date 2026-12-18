@@ -1,5 +1,7 @@
 /**
- * Store catalog — mirrors web Storescreen + backend price overrides.
+ * Store catalog — mirrors web Storescreen + backend price overrides
+ * (backend/app/routers/store.py `_ITEM_PRICE_OVERRIDES`). Everything is
+ * priced in ProtoCredits, the only currency.
  */
 
 export interface StoreItem {
@@ -7,7 +9,6 @@ export interface StoreItem {
   label: string;
   description: string;
   pricePc: number;
-  pricePs: number;
   category: "theme" | "banner" | "coin";
 }
 
@@ -17,9 +18,17 @@ export interface GridBundle {
   description: string;
   boardId: string;
   pieceId: string;
+  boardPrice: number;
+  piecePrice: number;
   bundlePrice: number;
   accentColor: string;
 }
+
+/** Piece skins are 599 PC. Boards are 1599 PC, except the Space and Pixel
+ * boards (900 PC), which are also the board half of the theme bundles. */
+export const PIECE_PRICE_PC = 599;
+const DISCOUNTED_BOARDS: Record<string, number> = { space_grid: 900, pixel_grid: 900 };
+export const boardPricePc = (boardId: string): number => DISCOUNTED_BOARDS[boardId] ?? 1599;
 
 export const STORE_THEMES: StoreItem[] = [
   {
@@ -27,7 +36,6 @@ export const STORE_THEMES: StoreItem[] = [
     label: "Space Theme",
     description: "Deep-navy UI, neon pieces + ranked OST pack.",
     pricePc: 2099,
-    pricePs: 700,
     category: "theme",
   },
   {
@@ -35,7 +43,6 @@ export const STORE_THEMES: StoreItem[] = [
     label: "Pixel Theme",
     description: "Retro pixel forest UI + ranked OST pack.",
     pricePc: 2099,
-    pricePs: 700,
     category: "theme",
   },
 ];
@@ -44,8 +51,7 @@ const banner = (id: string, label: string): StoreItem => ({
   id,
   label,
   description: "Animated profile & home banner.",
-  pricePc: 299,
-  pricePs: 0,
+  pricePc: 499,
   category: "banner",
 });
 
@@ -78,7 +84,6 @@ export const STORE_COINS: StoreItem[] = [
     label: "Wraith King Coin",
     description: "Rulebreaker toss — crowned skull & soul portal.",
     pricePc: 299,
-    pricePs: 50,
     category: "coin",
   },
 
@@ -97,7 +102,9 @@ const grid = (
   description: desc,
   boardId,
   pieceId,
-  bundlePrice: 2198,
+  boardPrice: boardPricePc(boardId),
+  piecePrice: PIECE_PRICE_PC,
+  bundlePrice: boardPricePc(boardId) + PIECE_PRICE_PC,
   accentColor: accent,
 });
 
@@ -154,8 +161,3 @@ export const PC_PACKAGES = [
   { id: "mega", credits: 2000, priceInr: 599, bonus: 400, label: "MEGA" },
   { id: "elite", credits: 3000, priceInr: 799, bonus: 600, label: "ELITE" },
 ] as const;
-
-export const PS_PACKAGES = PC_PACKAGES.map((p) => ({
-  ...p,
-  priceInr: Math.max(1, Math.floor(p.priceInr / 2)),
-}));

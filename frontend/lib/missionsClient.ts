@@ -14,7 +14,6 @@ export type MissionMatchEvent = {
 export type RewardPlaceholder = { kind: "picture" | "banner" | "border" | "boardSkin" | "pieceSkin"; slot: number };
 
 export type MissionClaimState = {
-  shardBalance: number;
   claimed: Record<string, true>;
 };
 
@@ -71,11 +70,14 @@ export function loadMissionEvents(userKey: string): MissionMatchEvent[] {
 
 export function loadMissionState(userKey: string): MissionClaimState {
   const raw = typeof window !== "undefined" ? localStorage.getItem(stateKey(userKey)) : null;
-  return safeParse<MissionClaimState>(raw, { shardBalance: 0, claimed: {} });
+  // Older saves also hold a ``shardBalance`` from before PentaShards were
+  // retired. It is ignored, and dropped on the next save.
+  const parsed = safeParse<Partial<MissionClaimState>>(raw, {});
+  return { claimed: parsed.claimed && typeof parsed.claimed === "object" ? parsed.claimed : {} };
 }
 
 export function saveMissionState(userKey: string, next: MissionClaimState) {
-  localStorage.setItem(stateKey(userKey), JSON.stringify(next));
+  localStorage.setItem(stateKey(userKey), JSON.stringify({ claimed: next.claimed }));
 }
 
 export function pushMissionEvent(userKey: string, evt: Omit<MissionMatchEvent, "id">) {
@@ -117,8 +119,8 @@ export async function postClaimMissionToServer(args: {
   return res.data;
 }
 
-/** Mark mission claimed locally without adding shards (e.g. already claimed on another device). */
-export function syncMissionClaimedLocal(args: {
+/** Mark a mission claimed locally after the server confirmed the claim (or that it was already claimed). */
+export function markMissionClaimedLocal(args: {
   userKey: string;
   period: "daily" | "weekly" | "permanent";
   periodKey: string;
@@ -132,43 +134,3 @@ export function syncMissionClaimedLocal(args: {
   saveMissionState(userKey, st);
   window.dispatchEvent(new CustomEvent("pp_mission_state_change"));
 }
-
-export function claimMissionReward(args: { userKey: string; period: "daily" | "weekly" | "permanent"; periodKey: string; missionId: string; shards: number }) {
-  const { userKey, period, periodKey, missionId, shards } = args;
-  const st = loadMissionState(userKey);
-  const claimKey = `${period}:${periodKey}:${missionId}`;
-  if (st.claimed[claimKey]) return false;
-
-  st.claimed[claimKey] = true;
-  st.shardBalance += shards;
-  saveMissionState(userKey, st);
-
-  window.dispatchEvent(new CustomEvent("pp_mission_state_change"));
-  return true;
-}
-
-/** Claim multiple missions in one save (same rules as repeated claimMissionReward). Returns total shards added. */
-export function claimAllMissionRewards(args: {
-  userKey: string;
-  period: "daily" | "weekly" | "permanent";
-  periodKey: string;
-  claims: { missionId: string; shards: number }[];
-}): number {
-  const { userKey, period, periodKey, claims } = args;
-  if (claims.length === 0) return 0;
-  const st = loadMissionState(userKey);
-  let added = 0;
-  for (const c of claims) {
-    const claimKey = `${period}:${periodKey}:${c.missionId}`;
-    if (st.claimed[claimKey]) continue;
-    st.claimed[claimKey] = true;
-    st.shardBalance += c.shards;
-    added += c.shards;
-  }
-  if (added > 0) {
-    saveMissionState(userKey, st);
-    window.dispatchEvent(new CustomEvent("pp_mission_state_change"));
-  }
-  return added;
-}
-

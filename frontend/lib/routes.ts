@@ -30,7 +30,6 @@ export const ROUTES = {
   COLLECTION_COINS: "/collection/coins",
   COLLECTION_BADGES: "/collection/badges",
   STORE: "/store",
-  STORE_BUY_PS: "/store/buyps",
   STORE_BUY_PC: "/store/buypc",
   PROFILE: "/profile",
   PROFILE_EDIT: "/profile/edit",
