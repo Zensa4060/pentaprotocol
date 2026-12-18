@@ -978,12 +978,12 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         id: "screen-store",
         title: "Store",
         body:
-          "Buy cosmetic theme packs, grid skins, banners and coin-toss skins. Some items are Shards-priced, others Protocredits; purchased items show up in your Collection.",
+          "Buy cosmetic theme packs, grid skins, banners and coin-toss skins. Everything is priced in ProtoCredits; purchased items show up in your Collection.",
         screenKey: "store",
         callouts: [
           { label: "Categories", desc: "Themes, grids, banners, coin tosses — switch with the tabs up top.", x: 50, y: 20 },
           { label: "Item card", desc: "Shows name, preview, price and unlock requirement.", x: 30, y: 55 },
-          { label: "Currency", desc: "Shards and Protocredits are shown in the top-right.", x: 85, y: 18 },
+          { label: "Currency", desc: "Your ProtoCredits balance is shown in the top-right.", x: 85, y: 18 },
         ],
         syrosQuote:
           "Store inventory changes presentation only. Purchase state has no effect on legal move outcomes.",

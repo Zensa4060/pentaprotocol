@@ -13,9 +13,8 @@ import {
   loadMissionEvents,
   loadMissionState,
   saveMissionState,
-  claimMissionReward,
+  markMissionClaimedLocal,
   postClaimMissionToServer,
-  syncMissionClaimedLocal,
   type MissionMatchEvent,
 } from "@/lib/missionsClient";
 import {
@@ -24,11 +23,10 @@ import {
   getPermanentMissionDefs,
   getWeeklyMissionIds,
   missionDefById,
-  missionXpForMissionId,
   type MissionDef,
   type MissionPeriod,
 } from "@/lib/missionsDefinitions";
-import { SHARDS_LIGHT_SVG, SHARDS_DARK_SVG } from "@/lib/currencyIcons";
+import { missionXpForMissionId } from "@/lib/missionRewards.generated";
 import { TITLES } from "./ProfileScreen";
 
 // Map: mission ID → badge that unlocks when this mission is completed
@@ -41,33 +39,41 @@ const MISSION_BADGE_MAP: Record<string, { label: string; color: string }> = Obje
 type Theme = (typeof THEMES)[ThemeId];
 type ProfileLike = Record<string, unknown> & { level?: number; elo?: number };
 
-function collectClaimableShardClaims(
+type ClaimableMission = { missionId: string; xp: number };
+
+function collectClaimableMissions(
   period: MissionPeriod,
   periodKey: string,
   missions: MissionDef[],
   events: MissionMatchEvent[],
   profile: ProfileLike,
   claimed: Record<string, true>,
-): { missionId: string; shards: number; xp: number }[] {
-  const out: { missionId: string; shards: number; xp: number }[] = [];
+): ClaimableMission[] {
+  const out: ClaimableMission[] = [];
   for (const mission of missions) {
     const claimKey = `${period}:${periodKey}:${mission.id}`;
     if (claimed[claimKey]) continue;
     const progress = computeMissionProgress({ mission, events, profile });
     if (progress >= mission.progress.target) {
-      out.push({ missionId: mission.id, shards: mission.shards, xp: missionXpForMissionId(mission.id) });
+      out.push({ missionId: mission.id, xp: missionXpForMissionId(mission.id) });
     }
   }
   return out;
 }
 
-function ShardIcon({ svg, size }: { svg: string; size: number }) {
+const XP_GOLD = "#C9A227";
+
+function XpIcon({ size, color = XP_GOLD }: { size: number; color?: string }) {
   return (
-    <span
-      style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-      dangerouslySetInnerHTML={{ __html: svg.replace("<svg ", `<svg width="${size}" height="${size}" `) }}
-    />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+    </svg>
   );
+}
+
+function claimErrorMessage(err: unknown): string {
+  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  return typeof detail === "string" ? detail : "Couldn't claim the mission. Try again.";
 }
 
 interface Props {
@@ -78,7 +84,6 @@ interface Props {
 export default function MissionsScreen({ themeId, initialTab }: Props) {
   const t = THEMES[themeId];
   const router = useRouter();
-  const shardsSvg = themeId === "classic_2" ? SHARDS_LIGHT_SVG : SHARDS_DARK_SVG;
 
   const { user, token, updateUser } = useAuthStore();
   const userKey = getUserKey(user);
@@ -90,6 +95,7 @@ export default function MissionsScreen({ themeId, initialTab }: Props) {
   }, [initialTab]);
 
   const [profile, setProfile] = useState<ProfileLike>(() => (user ?? {}) as ProfileLike);
+  const [claimError, setClaimError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -173,32 +179,37 @@ export default function MissionsScreen({ themeId, initialTab }: Props) {
     const mEvents = period === "daily" ? eventsToday : period === "weekly" ? eventsWeek : eventsAll;
     const progress = computeMissionProgress({ mission, events: mEvents, profile });
     if (progress < mission.progress.target) return;
+    setClaimError(null);
     try {
       const res = await postClaimMissionToServer({ period, periodKey, missionId: mission.id });
-      if (res.xp_awarded > 0) claimMissionReward({ userKey, period, periodKey, missionId: mission.id, shards: mission.shards });
-      else if (res.already_claimed) syncMissionClaimedLocal({ userKey, period, periodKey, missionId: mission.id });
+      if (res.xp_awarded > 0 || res.already_claimed) markMissionClaimedLocal({ userKey, period, periodKey, missionId: mission.id });
       updateUser?.(res.profile);
       setProfile(prev => ({ ...prev, ...res.profile }));
-    } catch { /* noop */ }
+    } catch (err) {
+      setClaimError(claimErrorMessage(err));
+    }
   };
 
   const dailyMissionDefs = useMemo(() => dailyIds.map(id => missionDefById(id)).filter((m): m is MissionDef => m != null), [dailyIds]);
   const weeklyMissionDefs = useMemo(() => weeklyIds.map(id => missionDefById(id)).filter((m): m is MissionDef => m != null), [weeklyIds]);
 
-  const dailyClaimAll = useMemo(() => collectClaimableShardClaims("daily", todayKey, dailyMissionDefs, eventsToday, profile, missionState.claimed), [dailyMissionDefs, eventsToday, profile, todayKey, missionState.claimed]);
-  const weeklyClaimAll = useMemo(() => collectClaimableShardClaims("weekly", weekKey, weeklyMissionDefs, eventsWeek, profile, missionState.claimed), [weeklyMissionDefs, eventsWeek, profile, weekKey, missionState.claimed]);
-  const permClaimAll = useMemo(() => collectClaimableShardClaims("permanent", "all_time", permanentDefs, eventsAll, profile, missionState.claimed), [permanentDefs, eventsAll, profile, missionState.claimed]);
+  const dailyClaimAll = useMemo(() => collectClaimableMissions("daily", todayKey, dailyMissionDefs, eventsToday, profile, missionState.claimed), [dailyMissionDefs, eventsToday, profile, todayKey, missionState.claimed]);
+  const weeklyClaimAll = useMemo(() => collectClaimableMissions("weekly", weekKey, weeklyMissionDefs, eventsWeek, profile, missionState.claimed), [weeklyMissionDefs, eventsWeek, profile, weekKey, missionState.claimed]);
+  const permClaimAll = useMemo(() => collectClaimableMissions("permanent", "all_time", permanentDefs, eventsAll, profile, missionState.claimed), [permanentDefs, eventsAll, profile, missionState.claimed]);
 
-  const runClaimAll = async (period: MissionPeriod, periodKey: string, claims: { missionId: string; shards: number; xp: number }[]) => {
+  const runClaimAll = async (period: MissionPeriod, periodKey: string, claims: ClaimableMission[]) => {
     if (!token || claims.length === 0) return;
+    setClaimError(null);
     for (const c of claims) {
       try {
         const res = await postClaimMissionToServer({ period, periodKey, missionId: c.missionId });
-        if (res.xp_awarded > 0) claimMissionReward({ userKey, period, periodKey, missionId: c.missionId, shards: c.shards });
-        else if (res.already_claimed) syncMissionClaimedLocal({ userKey, period, periodKey, missionId: c.missionId });
+        if (res.xp_awarded > 0 || res.already_claimed) markMissionClaimedLocal({ userKey, period, periodKey, missionId: c.missionId });
         updateUser?.(res.profile);
         setProfile(prev => ({ ...prev, ...res.profile }));
-      } catch { break; }
+      } catch (err) {
+        setClaimError(claimErrorMessage(err));
+        break;
+      }
     }
   };
 
@@ -241,7 +252,7 @@ export default function MissionsScreen({ themeId, initialTab }: Props) {
               MISSIONS
             </div>
             <div style={{ fontFamily: t.fontMono, fontSize: 11, color: t.textSecondary }}>
-              Earn Shards &amp; XP 
+              Earn XP
             </div>
           </div>
         </div>
@@ -290,13 +301,23 @@ export default function MissionsScreen({ themeId, initialTab }: Props) {
 
       {/* Content */}
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px 32px" }}>
+        {claimError && (
+          <div role="alert" style={{
+            marginBottom: 16, padding: "10px 16px",
+            background: t.bgCard, border: "1px solid #B3000055", borderLeft: "3px solid #B30000",
+            borderRadius: ip ? 2 : 10,
+            fontFamily: t.fontMono, fontSize: 12, color: t.text,
+          }}>
+            {claimError}
+          </div>
+        )}
         {tab === "daily" && (
           <MissionGrid
             period="daily" periodKey={todayKey}
             missionIds={dailyIds} events={eventsToday} profile={profile}
             getClaimed={getClaimed} onClaim={(m) => startClaim("daily", todayKey, m)}
             claimAll={dailyClaimAll} onClaimAll={dailyClaimAll.length > 0 ? () => runClaimAll("daily", todayKey, dailyClaimAll) : undefined}
-            t={t} shardsSvg={shardsSvg} ip={ip}
+            t={t} ip={ip}
           />
         )}
         {tab === "weekly" && (
@@ -305,7 +326,7 @@ export default function MissionsScreen({ themeId, initialTab }: Props) {
             missionIds={weeklyIds} events={eventsWeek} profile={profile}
             getClaimed={getClaimed} onClaim={(m) => startClaim("weekly", weekKey, m)}
             claimAll={weeklyClaimAll} onClaimAll={weeklyClaimAll.length > 0 ? () => runClaimAll("weekly", weekKey, weeklyClaimAll) : undefined}
-            t={t} shardsSvg={shardsSvg} ip={ip}
+            t={t} ip={ip}
           />
         )}
         {tab === "permanent" && (
@@ -314,7 +335,7 @@ export default function MissionsScreen({ themeId, initialTab }: Props) {
             getClaimed={(id) => getClaimed("permanent", "all_time", id)}
             onClaim={(m) => startClaim("permanent", "all_time", m)}
             claimAll={permClaimAll} onClaimAll={permClaimAll.length > 0 ? () => runClaimAll("permanent", "all_time", permClaimAll) : undefined}
-            t={t} shardsSvg={shardsSvg} ip={ip}
+            t={t} ip={ip}
           />
         )}
 
@@ -337,48 +358,21 @@ export default function MissionsScreen({ themeId, initialTab }: Props) {
 
 // ── Mission card grid ────────────────────────────────────────────────────────
 
-function MissionGrid({ period, periodKey, missionIds, events, profile, getClaimed, onClaim, claimAll, onClaimAll, t, shardsSvg, ip }: {
+function MissionGrid({ period, periodKey, missionIds, events, profile, getClaimed, onClaim, claimAll, onClaimAll, t, ip }: {
   period: "daily" | "weekly"; periodKey: string;
   missionIds: string[]; events: MissionMatchEvent[]; profile: Record<string, unknown>;
   getClaimed: (period: MissionPeriod, periodKey: string, missionId: string) => boolean;
   onClaim: (mission: MissionDef) => void;
-  claimAll: { missionId: string; shards: number; xp: number }[];
+  claimAll: ClaimableMission[];
   onClaimAll?: () => void;
-  t: Theme; shardsSvg: string; ip: boolean;
+  t: Theme; ip: boolean;
 }) {
-  const totalShards = claimAll.reduce((s, c) => s + c.shards, 0);
   const totalXp = claimAll.reduce((s, c) => s + c.xp, 0);
 
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-        <button
-          type="button"
-          onClick={totalShards > 0 ? onClaimAll : undefined}
-          disabled={totalShards === 0}
-          style={{
-            display: "flex", alignItems: "center", gap: 8,
-            background: totalShards > 0 ? "#4CAF5018" : `${t.bgCard}`,
-            border: `2px solid ${totalShards > 0 ? "#4CAF50" : t.border}`,
-            color: totalShards > 0 ? "#4CAF50" : t.textSecondary,
-            borderRadius: ip ? 2 : 10,
-            padding: "9px 16px",
-            fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 800,
-            cursor: totalShards > 0 ? "pointer" : "default",
-            letterSpacing: "0.06em",
-            opacity: totalShards === 0 ? 0.45 : 1,
-            transition: "all 0.2s",
-          }}
-        >
-          CLAIM ALL
-          {totalShards > 0 && (
-            <>
-              <ShardIcon svg={shardsSvg} size={18} />
-              <span>{totalShards}</span>
-              <span style={{ fontFamily: t.fontMono, fontSize: 10, color: "#C9A227", fontWeight: 900 }}>+{totalXp.toLocaleString()} XP</span>
-            </>
-          )}
-        </button>
+        <ClaimAllButton totalXp={totalXp} onClaimAll={onClaimAll} t={t} ip={ip} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
@@ -402,7 +396,6 @@ function MissionGrid({ period, periodKey, missionIds, events, profile, getClaime
               xp={xp}
               onClaim={() => onClaim(mission)}
               t={t}
-              shardsSvg={shardsSvg}
               ip={ip}
             />
           );
@@ -412,11 +405,47 @@ function MissionGrid({ period, periodKey, missionIds, events, profile, getClaime
   );
 }
 
+// ── Claim-all button ─────────────────────────────────────────────────────────
+
+function ClaimAllButton({ totalXp, onClaimAll, t, ip }: {
+  totalXp: number; onClaimAll?: () => void; t: Theme; ip: boolean;
+}) {
+  const ready = totalXp > 0 && !!onClaimAll;
+  return (
+    <button
+      type="button"
+      onClick={ready ? onClaimAll : undefined}
+      disabled={!ready}
+      style={{
+        display: "flex", alignItems: "center", gap: 8,
+        background: ready ? "#4CAF5018" : `${t.bgCard}`,
+        border: `2px solid ${ready ? "#4CAF50" : t.border}`,
+        color: ready ? "#4CAF50" : t.textSecondary,
+        borderRadius: ip ? 2 : 10,
+        padding: "9px 16px",
+        fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 800,
+        cursor: ready ? "pointer" : "default",
+        letterSpacing: "0.06em",
+        opacity: ready ? 1 : 0.45,
+        transition: "all 0.2s",
+      }}
+    >
+      CLAIM ALL
+      {ready && (
+        <>
+          <XpIcon size={18} />
+          <span>+{totalXp.toLocaleString()} XP</span>
+        </>
+      )}
+    </button>
+  );
+}
+
 // ── Single mission card ──────────────────────────────────────────────────────
 
-function MissionCard({ mission, claimed, done, progress, progressPct, xp, onClaim, t, shardsSvg, ip, gold }: {
+function MissionCard({ mission, claimed, done, progress, progressPct, xp, onClaim, t, ip, gold }: {
   mission: MissionDef; claimed: boolean; done: boolean; progress: number; progressPct: number;
-  xp: number; onClaim: () => void; t: Theme; shardsSvg: string; ip: boolean; gold?: string;
+  xp: number; onClaim: () => void; t: Theme; ip: boolean; gold?: string;
 }) {
   const isSpecial = !!mission.specialReward;
   const color = isSpecial ? (gold ?? "#D4AF37") : t.accent;
@@ -453,11 +482,11 @@ function MissionCard({ mission, claimed, done, progress, progressPct, xp, onClai
         </div>
         <div style={{ textAlign: "right", flexShrink: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
-            <ShardIcon svg={shardsSvg} size={20} />
-            <span style={{ fontFamily: t.fontDisplay, fontSize: 16, fontWeight: 900, color }}>{mission.shards}</span>
+            <XpIcon size={20} color={isSpecial ? color : XP_GOLD} />
+            <span style={{ fontFamily: t.fontDisplay, fontSize: 16, fontWeight: 900, color }}>{xp.toLocaleString()}</span>
           </div>
-          <div style={{ fontFamily: t.fontMono, fontSize: 10, color: "#C9A227", fontWeight: 800, marginTop: 2 }}>
-            +{xp.toLocaleString()} XP
+          <div style={{ fontFamily: t.fontMono, fontSize: 10, color: XP_GOLD, fontWeight: 800, marginTop: 2, letterSpacing: "0.1em" }}>
+            XP
           </div>
         </div>
       </div>
@@ -529,8 +558,8 @@ function MissionCard({ mission, claimed, done, progress, progressPct, xp, onClai
             }}
           >
             CLAIM
-            <ShardIcon svg={shardsSvg} size={18} />
-            {mission.shards}
+            <XpIcon size={16} color="#000" />
+            {xp.toLocaleString()} XP
           </button>
         ) : (
           <div style={{ fontFamily: t.fontMono, fontSize: 11, color: t.textSecondary }}>
@@ -554,13 +583,13 @@ function MissionCard({ mission, claimed, done, progress, progressPct, xp, onClai
 
 // ── Permanent missions panel ─────────────────────────────────────────────────
 
-function PermanentPanel({ permanentDefs, eventsAll, profile, getClaimed, onClaim, claimAll, onClaimAll, t, shardsSvg, ip }: {
+function PermanentPanel({ permanentDefs, eventsAll, profile, getClaimed, onClaim, claimAll, onClaimAll, t, ip }: {
   permanentDefs: MissionDef[]; eventsAll: MissionMatchEvent[]; profile: Record<string, unknown>;
   getClaimed: (id: string) => boolean;
   onClaim: (mission: MissionDef) => void;
-  claimAll: { missionId: string; shards: number; xp: number }[];
+  claimAll: ClaimableMission[];
   onClaimAll?: () => void;
-  t: Theme; shardsSvg: string; ip: boolean;
+  t: Theme; ip: boolean;
 }) {
   const [showAll, setShowAll] = useState(false);
   const gold = t.gold ?? "#D4AF37";
@@ -581,7 +610,6 @@ function PermanentPanel({ permanentDefs, eventsAll, profile, getClaimed, onClaim
   ], [groups]);
   const visible = showAll ? flattened : flattened.slice(0, 30);
 
-  const totalShards = claimAll.reduce((s, c) => s + c.shards, 0);
   const totalXp = claimAll.reduce((s, c) => s + c.xp, 0);
 
   const renderCard = (m: MissionDef) => {
@@ -601,7 +629,6 @@ function PermanentPanel({ permanentDefs, eventsAll, profile, getClaimed, onClaim
         xp={xp}
         onClaim={() => onClaim(m)}
         t={t}
-        shardsSvg={shardsSvg}
         ip={ip}
         gold={gold}
       />
@@ -623,33 +650,7 @@ function PermanentPanel({ permanentDefs, eventsAll, profile, getClaimed, onClaim
     <div>
       {/* Claim all */}
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-        <button
-          type="button"
-          onClick={totalShards > 0 ? onClaimAll : undefined}
-          disabled={totalShards === 0}
-          style={{
-            display: "flex", alignItems: "center", gap: 8,
-            background: totalShards > 0 ? "#4CAF5018" : `${t.bgCard}`,
-            border: `2px solid ${totalShards > 0 ? "#4CAF50" : t.border}`,
-            color: totalShards > 0 ? "#4CAF50" : t.textSecondary,
-            borderRadius: ip ? 2 : 10,
-            padding: "9px 16px",
-            fontFamily: t.fontDisplay, fontSize: 12, fontWeight: 800,
-            cursor: totalShards > 0 ? "pointer" : "default",
-            letterSpacing: "0.06em",
-            opacity: totalShards === 0 ? 0.45 : 1,
-            transition: "all 0.2s",
-          }}
-        >
-          CLAIM ALL
-          {totalShards > 0 && (
-            <>
-              <ShardIcon svg={shardsSvg} size={18} />
-              <span>{totalShards}</span>
-              <span style={{ fontFamily: t.fontMono, fontSize: 10, color: "#C9A227", fontWeight: 900 }}>+{totalXp.toLocaleString()} XP</span>
-            </>
-          )}
-        </button>
+        <ClaimAllButton totalXp={totalXp} onClaimAll={onClaimAll} t={t} ip={ip} />
       </div>
 
       {/* Special mission (Chronicle/Legend) pinned at top */}

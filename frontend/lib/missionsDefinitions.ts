@@ -27,13 +27,12 @@ export type MissionDef = {
   period: MissionPeriod;
   title: string;
   description: string;
-  shards: number;
   progress: { kind: ProgressKind; target: number; rank?: RankKey };
   rewards?: RewardPlaceholder[]; // permanent missions only (placeholders, currently unused)
   /**
-   * One-off hero reward shown for a specific permanent mission (e.g. the
-   * CHRONICLE rank mission grants a free theme of choice). When set, the UI
-   * promotes the mission to the top and renders it with a golden treatment.
+   * One-off hero reward shown for a specific permanent mission (the
+   * CHRONICLE rank mission). When set, the UI promotes the mission to the
+   * top and renders it with a golden treatment.
    */
   specialReward?: { label: string; description?: string };
   // Optional grouping metadata for UI
@@ -122,24 +121,13 @@ export function computeMissionProgress(args: {
 }
 
 function hashStringToSeed(input: string) {
-  // tiny deterministic hash (must match backend app.core.mission_xp)
+  // tiny deterministic hash used to seed the shuffle
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
   return h >>> 0;
-}
-
-/** Deterministic mission XP; 0 if mission id is not a known prefix (daily / weekly / permanent). */
-export function missionXpForMissionId(missionId: string): number {
-  // CHRONICLE rank mission is the capstone goal — big XP payout + free theme.
-  if (missionId === "perm_rank_legend") return 200000;
-  const h = hashStringToSeed(missionId);
-  if (missionId.startsWith("d_")) return 250;
-  if (missionId.startsWith("w_")) return 2500;
-  if (missionId.startsWith("perm_")) return 500 + (h % 9501);
-  return 0;
 }
 
 function seededRandom(seed: number) {
@@ -223,34 +211,34 @@ function getRotatingMissionIds(args: {
 
 export const DAILY_MISSION_POOL: MissionDef[] = [
   // 1..4: directly from user examples / common daily goals
-  { id: "d_ranked_wins_2", period: "daily", title: "Win 2 ranked matches", description: "Get 2 wins in ranked play.", shards: 10, progress: { kind: "rankedWins", target: 2 }, difficulty: "easy" },
-  { id: "d_rulebreaker_wins_1", period: "daily", title: "Win 1 rulebreaker series", description: "Win a series that reached rulebreaker (Game 3).", shards: 10, progress: { kind: "rulebreakerWins", target: 1 }, difficulty: "easy" },
-  { id: "d_hardbot_wins_1", period: "daily", title: "Win 1 hard bot match", description: "Beat the hard bot difficulty.", shards: 10, progress: { kind: "hardBotWins", target: 1 }, difficulty: "medium" },
-  { id: "d_total_wins_3", period: "daily", title: "Win 3 matches", description: "Any mode counts as long as you win.", shards: 10, progress: { kind: "totalWins", target: 3 }, difficulty: "easy" },
+  { id: "d_ranked_wins_2", period: "daily", title: "Win 2 ranked matches", description: "Get 2 wins in ranked play.", progress: { kind: "rankedWins", target: 2 }, difficulty: "easy" },
+  { id: "d_rulebreaker_wins_1", period: "daily", title: "Win 1 rulebreaker series", description: "Win a series that reached rulebreaker (Game 3).", progress: { kind: "rulebreakerWins", target: 1 }, difficulty: "easy" },
+  { id: "d_hardbot_wins_1", period: "daily", title: "Win 1 hard bot match", description: "Beat the hard bot difficulty.", progress: { kind: "hardBotWins", target: 1 }, difficulty: "medium" },
+  { id: "d_total_wins_3", period: "daily", title: "Win 3 matches", description: "Any mode counts as long as you win.", progress: { kind: "totalWins", target: 3 }, difficulty: "easy" },
 
   // More daily variations (to reach 15)
-  { id: "d_unranked_wins_2", period: "daily", title: "Win 2 exhibition matches", description: "Get 2 wins in unranked play.", shards: 10, progress: { kind: "unrankedWins", target: 2 }, difficulty: "easy" },
-  { id: "d_total_wins_5", period: "daily", title: "Win 5 matches", description: "Rack up 5 wins today.", shards: 10, progress: { kind: "totalWins", target: 5 }, difficulty: "medium" },
-  { id: "d_ranked_wins_3", period: "daily", title: "Win 3 ranked matches", description: "3 ranked wins in one day.", shards: 10, progress: { kind: "rankedWins", target: 3 }, difficulty: "medium" },
-  { id: "d_ranked_rulebreaker_wins_2", period: "daily", title: "Win 2 ranked rulebreaker series", description: "Rulebreaker series in ranked + wins.", shards: 10, progress: { kind: "rulebreakerWinsRanked", target: 2 }, difficulty: "hard" },
-  { id: "d_bot_wins_2", period: "daily", title: "Win 2 bot matches", description: "Win any 2 bot matches.", shards: 10, progress: { kind: "botWins", target: 2 }, difficulty: "medium" },
-  { id: "d_higher_elo_wins_1", period: "daily", title: "Beat a higher elo", description: "Win once against a higher elo opponent.", shards: 10, progress: { kind: "higherEloWins", target: 1 }, difficulty: "medium" },
-  { id: "d_streak_ranked_2", period: "daily", title: "Ranked winstreak x2", description: "Achieve a 2-win streak in ranked.", shards: 10, progress: { kind: "streakRankedMax", target: 2 }, difficulty: "easy" },
-  { id: "d_total_matches_3", period: "daily", title: "Play 3 matches", description: "Complete 3 matches today (any mode).", shards: 10, progress: { kind: "totalMatches", target: 3 }, difficulty: "easy" },
-  { id: "d_total_wins_2", period: "daily", title: "Win 2 matches", description: "Quick wins today.", shards: 10, progress: { kind: "totalWins", target: 2 }, difficulty: "easy" },
-  { id: "d_rulebreaker_wins_2", period: "daily", title: "Win 2 rulebreaker series", description: "Win 2 series that reached rulebreaker.", shards: 10, progress: { kind: "rulebreakerWins", target: 2 }, difficulty: "hard" },
-  { id: "d_ranked_wins_4", period: "daily", title: "Win 4 ranked matches", description: "Climb with 4 ranked wins.", shards: 10, progress: { kind: "rankedWins", target: 4 }, difficulty: "hard" },
+  { id: "d_unranked_wins_2", period: "daily", title: "Win 2 exhibition matches", description: "Get 2 wins in unranked play.", progress: { kind: "unrankedWins", target: 2 }, difficulty: "easy" },
+  { id: "d_total_wins_5", period: "daily", title: "Win 5 matches", description: "Rack up 5 wins today.", progress: { kind: "totalWins", target: 5 }, difficulty: "medium" },
+  { id: "d_ranked_wins_3", period: "daily", title: "Win 3 ranked matches", description: "3 ranked wins in one day.", progress: { kind: "rankedWins", target: 3 }, difficulty: "medium" },
+  { id: "d_ranked_rulebreaker_wins_2", period: "daily", title: "Win 2 ranked rulebreaker series", description: "Rulebreaker series in ranked + wins.", progress: { kind: "rulebreakerWinsRanked", target: 2 }, difficulty: "hard" },
+  { id: "d_bot_wins_2", period: "daily", title: "Win 2 bot matches", description: "Win any 2 bot matches.", progress: { kind: "botWins", target: 2 }, difficulty: "medium" },
+  { id: "d_higher_elo_wins_1", period: "daily", title: "Beat a higher elo", description: "Win once against a higher elo opponent.", progress: { kind: "higherEloWins", target: 1 }, difficulty: "medium" },
+  { id: "d_streak_ranked_2", period: "daily", title: "Ranked winstreak x2", description: "Achieve a 2-win streak in ranked.", progress: { kind: "streakRankedMax", target: 2 }, difficulty: "easy" },
+  { id: "d_total_matches_3", period: "daily", title: "Play 3 matches", description: "Complete 3 matches today (any mode).", progress: { kind: "totalMatches", target: 3 }, difficulty: "easy" },
+  { id: "d_total_wins_2", period: "daily", title: "Win 2 matches", description: "Quick wins today.", progress: { kind: "totalWins", target: 2 }, difficulty: "easy" },
+  { id: "d_rulebreaker_wins_2", period: "daily", title: "Win 2 rulebreaker series", description: "Win 2 series that reached rulebreaker.", progress: { kind: "rulebreakerWins", target: 2 }, difficulty: "hard" },
+  { id: "d_ranked_wins_4", period: "daily", title: "Win 4 ranked matches", description: "Climb with 4 ranked wins.", progress: { kind: "rankedWins", target: 4 }, difficulty: "hard" },
 ];
 
 export const WEEKLY_MISSION_POOL: MissionDef[] = [
-  { id: "w_ranked_wins_15", period: "weekly", title: "Win 15 ranked matches", description: "Go hard in ranked. 15 wins this week.", shards: 100, difficulty: "hard", progress: { kind: "rankedWins", target: 15 } },
-  { id: "w_higher_elo_wins_2", period: "weekly", title: "Beat higher elo (x2)", description: "Win 2 games against higher elo opponents.", shards: 75, difficulty: "medium", progress: { kind: "higherEloWins", target: 2 } },
-  { id: "w_total_wins_10", period: "weekly", title: "Win 10 matches total", description: "Any wins count for this weekly quest.", shards: 60, difficulty: "easy", progress: { kind: "totalWins", target: 10 } },
-  { id: "w_rulebreaker_wins_5", period: "weekly", title: "Win 5 rulebreaker series", description: "Win 5 rulebreaker series (Game 3).", shards: 80, difficulty: "hard", progress: { kind: "rulebreakerWins", target: 5 } },
-  { id: "w_ranked_wins_12", period: "weekly", title: "Win 12 ranked matches", description: "Earn 12 ranked wins this week.", shards: 90, difficulty: "hard", progress: { kind: "rankedWins", target: 12 } },
-  { id: "w_total_matches_25", period: "weekly", title: "Play 25 matches", description: "Complete 25 matches across any mode.", shards: 70, difficulty: "medium", progress: { kind: "totalMatches", target: 25 } },
-  { id: "w_streak_ranked_5", period: "weekly", title: "Ranked winstreak x5", description: "Hit a 5-win streak in ranked this week.", shards: 85, difficulty: "hard", progress: { kind: "streakRankedMax", target: 5 } },
-  { id: "w_rulebreaker_ranked_4", period: "weekly", title: "Win 4 ranked rulebreaker series", description: "Secure 4 ranked wins in rulebreaker series.", shards: 95, difficulty: "hard", progress: { kind: "rulebreakerWinsRanked", target: 4 } },
+  { id: "w_ranked_wins_15", period: "weekly", title: "Win 15 ranked matches", description: "Go hard in ranked. 15 wins this week.", difficulty: "hard", progress: { kind: "rankedWins", target: 15 } },
+  { id: "w_higher_elo_wins_2", period: "weekly", title: "Beat higher elo (x2)", description: "Win 2 games against higher elo opponents.", difficulty: "medium", progress: { kind: "higherEloWins", target: 2 } },
+  { id: "w_total_wins_10", period: "weekly", title: "Win 10 matches total", description: "Any wins count for this weekly quest.", difficulty: "easy", progress: { kind: "totalWins", target: 10 } },
+  { id: "w_rulebreaker_wins_5", period: "weekly", title: "Win 5 rulebreaker series", description: "Win 5 rulebreaker series (Game 3).", difficulty: "hard", progress: { kind: "rulebreakerWins", target: 5 } },
+  { id: "w_ranked_wins_12", period: "weekly", title: "Win 12 ranked matches", description: "Earn 12 ranked wins this week.", difficulty: "hard", progress: { kind: "rankedWins", target: 12 } },
+  { id: "w_total_matches_25", period: "weekly", title: "Play 25 matches", description: "Complete 25 matches across any mode.", difficulty: "medium", progress: { kind: "totalMatches", target: 25 } },
+  { id: "w_streak_ranked_5", period: "weekly", title: "Ranked winstreak x5", description: "Hit a 5-win streak in ranked this week.", difficulty: "hard", progress: { kind: "streakRankedMax", target: 5 } },
+  { id: "w_rulebreaker_ranked_4", period: "weekly", title: "Win 4 ranked rulebreaker series", description: "Secure 4 ranked wins in rulebreaker series.", difficulty: "hard", progress: { kind: "rulebreakerWinsRanked", target: 4 } },
 ];
 
 export function getDailyMissionIds(date: Date, userKey: string): string[] {
@@ -285,35 +273,29 @@ export function getPermanentMissionDefs(): MissionDef[] {
   const defs: MissionDef[] = [];
 
   for (const lvl of LEVEL_THRESHOLDS) {
-    const shards = Math.min(250, Math.max(15, Math.round(lvl / 4)));
     defs.push({
       id: `perm_level_${lvl}`,
       period: "permanent",
       title: `Reach level ${lvl}`,
-      description: `Level up to ${lvl} for a permanent XP + shards reward.`,
-      shards,
+      description: `Level up to ${lvl} for a permanent XP reward.`,
       progress: { kind: "levelAtLeast", target: lvl },
       difficulty: lvl <= 50 ? "easy" : lvl <= 200 ? "medium" : "hard",
     });
   }
 
   for (const r of RANK_MISSIONS) {
-    let shards = r.key === "legend" ? 260 : r.key === "master" ? 240 : r.key === "emerald" ? 220 : 200;
-    if (r.id === "perm_rank_legend") shards = 10000;
-
     const isLegend = r.id === "perm_rank_legend";
     defs.push({
       id: r.id,
       period: "permanent",
       title: `Reach ${r.displayName} rank`,
       description: isLegend
-        ? `Climb all the way to ${r.displayName} — the apex rank. Capstone reward: free theme of your choice.`
+        ? `Climb all the way to ${r.displayName}, the apex rank.`
         : `Achieve the ${r.displayName} rank threshold.`,
-      shards,
       progress: { kind: "rankAtLeast", target: RANK_THRESHOLDS[r.key], rank: r.key },
       difficulty: isLegend ? "hard" : "medium",
       specialReward: isLegend
-        ? { label: "FREE THEME OF CHOICE", description: "Unlock any theme in the game as a permanent reward." }
+        ? { label: "200,000 XP", description: "The biggest mission reward in the game." }
         : undefined,
     });
   }
@@ -324,46 +306,39 @@ export function getPermanentMissionDefs(): MissionDef[] {
     period: "permanent",
     title: "Ranked winstreak x10",
     description: "Achieve a 10-win ranked streak (max consecutive wins).",
-    shards: 320,
     progress: { kind: "streakRankedMax", target: 10 },
     difficulty: "hard",
   });
 
   // Ranked wins totals
   for (const n of RANKED_WIN_THRESHOLDS) {
-    const shards = Math.min(260, Math.max(20, Math.round(n * 1.8)));
     defs.push({
       id: `perm_ranked_wins_${n}`,
       period: "permanent",
       title: `Win ${n} ranked matches`,
       description: `Accumulate ${n} ranked wins total.`,
-      shards,
       progress: { kind: "rankedWinsTotalAtLeast", target: n },
       difficulty: n <= 50 ? "easy" : n <= 200 ? "medium" : "hard",
     });
   }
 
   for (const n of TOTAL_WIN_THRESHOLDS) {
-    const shards = Math.min(240, Math.max(20, Math.round(n * 1.4)));
     defs.push({
       id: `perm_total_wins_${n}`,
       period: "permanent",
       title: `Win ${n} matches total`,
       description: `Accumulate ${n} wins across any mode.`,
-      shards,
       progress: { kind: "totalWinsAtLeast", target: n },
       difficulty: n <= 100 ? "easy" : "medium",
     });
   }
 
   for (const n of RANKED_PLAY_THRESHOLDS) {
-    const shards = Math.min(220, Math.max(20, Math.round(n * 1.1)));
     defs.push({
       id: `perm_ranked_play_${n}`,
       period: "permanent",
       title: `Play ${n} ranked matches`,
       description: `Complete ${n} ranked matches total.`,
-      shards,
       progress: { kind: "rankedMatchesAtLeast", target: n },
       difficulty: n <= 100 ? "easy" : "medium",
     });

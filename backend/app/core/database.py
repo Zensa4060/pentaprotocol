@@ -78,6 +78,11 @@ async def ensure_indexes():
         await db.db.upi_payments.create_index(
             [("utr", ASCENDING)], unique=True, background=True
         )
+        # ProtoCredit credit ledger (app/services/upi_credit.py): one row per
+        # credited payment reference, so a reference can never be booked twice.
+        await db.db.protocredit_ledger.create_index(
+            [("ref", ASCENDING)], unique=True, background=True
+        )
         # Anti-cheat matches retention — 90 days matches security_events.
         await db.db.anticheat_matches.create_index(
             [("at", ASCENDING)],

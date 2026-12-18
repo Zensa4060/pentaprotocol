@@ -933,7 +933,7 @@ export default function CollectionScreen({ themeId, setThemeIdAction, onHoverAct
     try {
       await API.post(
         "/api/store/purchase-item",
-        { item_id: purchaseModal.id, price: purchaseModal.price, shard_price: 0 },
+        { item_id: purchaseModal.id, price: purchaseModal.price },
         { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },
       );
       // Always refresh profile to avoid any local-state desync

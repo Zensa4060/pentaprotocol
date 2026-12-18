@@ -18,7 +18,7 @@ Threat model
 
 2. **Reward farming loops.** A scripted client rapidly finishes
    low-effort matches (e.g. against bots, or AFK opponents) to
-   harvest XP / shards. The per-match cap already limits damage,
+   harvest XP. The per-match cap already limits damage,
    but a 24-hour rolling view catches accounts that stay just under
    the per-match line forever.
 
@@ -73,14 +73,10 @@ logger = logging.getLogger("pentaprotocol.economy")
 KIND_PROTOCREDITS_PAID = "protocredits_paid"       # purchased
 KIND_PROTOCREDITS_EARNED = "protocredits_earned"   # gift / mission / bug
 KIND_PROTOCREDITS_SPENT = "protocredits_spent"
-KIND_SHARDS_PAID = "shards_paid"
-KIND_SHARDS_EARNED = "shards_earned"
-KIND_SHARDS_SPENT = "shards_spent"
 KIND_XP_EARNED = "xp_earned"
 
 _EARNED_KINDS = {
     KIND_PROTOCREDITS_EARNED,
-    KIND_SHARDS_EARNED,
     KIND_XP_EARNED,
 }
 
@@ -96,8 +92,6 @@ _EARNED_KINDS = {
 #
 #   XP_EARNED: ranked match ≈ 500–1200 XP; 50 matches = 25k–60k XP.
 #              Flag at 100k.
-#   SHARDS_EARNED: matches pay out ~50 each; missions can one-shot 10k.
-#                  Flag at 30k.
 #   PROTOCREDITS_EARNED: matches pay 0. Any earned > 0 is either a
 #                        mission, a gift, or an exploit. Flag any
 #                        single-day total > 0 with severity WARN so
@@ -105,7 +99,6 @@ _EARNED_KINDS = {
 
 _DAILY_CEILING_FLAG_AT = {
     KIND_XP_EARNED: 100_000,
-    KIND_SHARDS_EARNED: 30_000,
     KIND_PROTOCREDITS_EARNED: 1,  # any non-zero is worth a look
 }
 
@@ -152,7 +145,7 @@ async def record_award(
 
     ``amount`` should be positive for credits (earned / paid / spent)
     — the ``kind`` carries the direction. This keeps queries simple
-    when we want to sum "earned shards today" without dealing with
+    when we want to sum "earned XP today" without dealing with
     sign flips.
     """
     if not flag("FEATURE_ECONOMY_WATCH", default=True):
@@ -301,7 +294,6 @@ async def record_match_reward(
     *,
     user_id: str,
     xp: int,
-    shards: int,
     room_code: Optional[str] = None,
     ip: Optional[str] = None,
 ) -> None:
@@ -313,16 +305,6 @@ async def record_match_reward(
             user_id=user_id,
             kind=KIND_XP_EARNED,
             amount=xp,
-            source="match",
-            ip=ip,
-            meta=meta,
-        )
-    if shards > 0:
-        await record_award(
-            db,
-            user_id=user_id,
-            kind=KIND_SHARDS_EARNED,
-            amount=shards,
             source="match",
             ip=ip,
             meta=meta,

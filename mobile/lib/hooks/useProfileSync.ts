@@ -9,7 +9,7 @@
  * Why we still need this even though login already returns a full
  * ``User``:
  *   - The cached profile in AsyncStorage can be days old if the
- *     user just opened the app — wins, ELO, shards, mission state
+ *     user just opened the app — wins, ELO, XP, mission state
  *     all drift on the server while the app is closed.
  *   - Backend trust signals (``under_review``, ``ranked_ban_until``)
  *     change without the client doing anything; we want the UI to

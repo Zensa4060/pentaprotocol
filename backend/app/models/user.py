@@ -24,7 +24,6 @@ class UserResponse(BaseModel):
     draws: int
     placement_matches: int = 0
     totp_enabled: bool = False
-    shards: int = 0
     protocredits: int = 0
     bio: str = ""
     avatar: Optional[str] = None

@@ -98,7 +98,7 @@ App surfaces (high level):
 - **Bots**: nine named AIs above; tier-boss first clears grant **one-time** cosmetics.
 - **Unranked**: live matchmaking, **no** elo impact.
 - **Ranked**: full BO9 with breakers; rating updates on resolution.
-- **Store / Collection**: **Shards** and **Protocredits** cosmetics — presentation only.
+- **Store / Collection**: cosmetics bought with **ProtoCredits**, the only currency — presentation only.
 - **Friends**: friend-code, online list, DMs, direct challenges; **block** hides from queue, search, DMs.
 - **Career**: history, **elo curve**, per-match **elo delta**; rows open game-by-game breakdown.
 - **Profile**: avatar, bio, equipped cosmetics, **security** (2FA, password, Google link, delete account).

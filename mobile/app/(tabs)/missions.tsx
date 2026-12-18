@@ -90,14 +90,11 @@ export default function MissionsScreen() {
     try {
       const res = await claimMission(m.id, m.period);
       setClaimed((prev) => new Set(prev).add(m.id));
-      const extra = m.betaProtoCredits
-        ? `\n(+${m.betaProtoCredits} ProtoCredits — beta offer; credited once enabled.)`
-        : "";
       Alert.alert(
         res.already_claimed ? "Already claimed" : "Claimed",
-        (res.already_claimed
+        res.already_claimed
           ? "You already claimed this reward."
-          : `+${res.xp_awarded.toLocaleString()} XP`) + extra,
+          : `+${res.xp_awarded.toLocaleString()} XP`,
       );
     } catch (err) {
       Alert.alert("Could not claim", err instanceof Error ? err.message : "Try again.");
@@ -110,14 +107,10 @@ export default function MissionsScreen() {
     const pct = Math.min(1, m.target > 0 ? m.value / m.target : 0);
     const isClaimed = missionClaimed(m);
     return (
-      <Card key={m.id} padding="md" style={{ gap: space[2] }} glow={!!m.betaProtoCredits}>
+      <Card key={m.id} padding="md" style={{ gap: space[2] }}>
         <Row justify="between" align="center">
           <Heading numberOfLines={1} style={{ flex: 1 }}>{m.title}</Heading>
-          {m.betaProtoCredits ? (
-            <View style={[styles.betaBadge, { borderColor: palette.accent }]}>
-              <Caption tone="accent" style={{ fontWeight: "800" }}>+{m.betaProtoCredits} PC</Caption>
-            </View>
-          ) : m.complete ? (
+          {m.complete ? (
             <Caption tone={isClaimed ? "muted" : "accent"}>{isClaimed ? "CLAIMED" : "READY"}</Caption>
           ) : null}
         </Row>
@@ -154,7 +147,7 @@ export default function MissionsScreen() {
     setBusy("claim_all");
     let totalXp = 0;
     let count = 0;
-    let pc = 0;
+    let firstError: string | null = null;
     try {
       for (const m of targets) {
         try {
@@ -163,18 +156,20 @@ export default function MissionsScreen() {
           if (!res.already_claimed) {
             totalXp += res.xp_awarded;
             count += 1;
-            if (m.betaProtoCredits) pc += m.betaProtoCredits;
           }
-        } catch {
-          // Keep claiming the rest — a single failure shouldn't block the batch.
+        } catch (err) {
+          // Keep claiming the rest — a single failure shouldn't block the
+          // batch — but remember why, so the player isn't told "nothing to
+          // claim" when the server refused (claim limit, new-account cap).
+          if (!firstError) firstError = err instanceof Error ? err.message : "Could not claim mission.";
         }
       }
       Alert.alert(
-        count > 0 ? "Claimed" : "Nothing to claim",
+        count > 0 ? "Claimed" : firstError ? "Could not claim" : "Nothing to claim",
         count > 0
           ? `${count} mission${count > 1 ? "s" : ""} · +${totalXp.toLocaleString()} XP` +
-            (pc ? `\n+${pc} ProtoCredits (beta offer; credited once enabled.)` : "")
-          : "No new rewards right now.",
+            (firstError ? `\nSome missions were not claimed: ${firstError}` : "")
+          : firstError ?? "No new rewards right now.",
       );
     } finally {
       setBusy(null);
@@ -250,12 +245,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
     padding: space[4],
-  },
-  betaBadge: {
-    paddingHorizontal: space[2],
-    paddingVertical: 2,
-    borderRadius: radii.sm,
-    borderWidth: 1,
   },
   track: {
     height: 8,
