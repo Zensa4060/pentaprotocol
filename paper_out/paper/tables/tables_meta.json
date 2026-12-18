@@ -1,0 +1,86 @@
+{
+  "interim": "",
+  "source": {
+    "run_dir": "C:/pentaprotocol/.claude/worktrees/funny-shamir-91580d/research/results/raw/run_20261218T164713",
+    "ksens_dir": "C:/pentaprotocol/.claude/worktrees/funny-shamir-91580d/research/results/raw/run_20261219T131108_ksens_k2",
+    "games_planned": 50294,
+    "games_done": 50294,
+    "complete": true,
+    "games_read": 50541,
+    "games_used": 50294,
+    "games_valid": 50294,
+    "excluded_by_design": {
+      "B5-PEN_hard": 62,
+      "B5-PEN_medium": 62,
+      "B7-PEN_danger": 61,
+      "B7-PEN_hard": 62
+    },
+    "excluded_by_design_note": "PEN rows on seeds whose random first move is not the centre, kept from before the design change; identical to FREE (see pen_equals_free_check)",
+    "pen_equals_free_check": [
+      {
+        "board": "5x5",
+        "strength": "hard",
+        "pairs": 62,
+        "identical": 62
+      },
+      {
+        "board": "5x5",
+        "strength": "medium",
+        "pairs": 62,
+        "identical": 62
+      },
+      {
+        "board": "7x7",
+        "strength": "danger",
+        "pairs": 61,
+        "identical": 61
+      },
+      {
+        "board": "7x7",
+        "strength": "hard",
+        "pairs": 62,
+        "identical": 62
+      }
+    ],
+    "ksens_games": 1000
+  },
+  "tables": {
+    "table1_results": {
+      "caption": "P1 results by condition and bot strength",
+      "label": "tab:results",
+      "notes": "n: valid games. P1 share of decisive: P1 wins / (P1 + P2 wins), draws excluded (primary); Wilson CI; p: exact binomial test against 50%. P1 score: win 1, draw 0.5, loss 0; t interval; p: one-sample t-test against 50%. B5-PEN* and B7-PEN*: the live rules, rebuilt from FREE games on seeds whose random first move is not the centre and PEN games on the others. Holm correction over all 104 tests of the study as one family.",
+      "rows": 24
+    },
+    "table2_paired": {
+      "caption": "Paired comparisons of balancing rules (same seeds and openings)",
+      "label": "tab:paired",
+      "notes": "\u0394 P1 win rate: A minus B in percentage points, draws count as non-wins for P1 (primary for paired comparisons); exact McNemar test; Newcombe paired score CI. MDE: smallest true difference detectable with 80% power at \u03b1 = 0.05 (unadjusted) with these pairs. Draws excl.: P1 share of decisive games, paired bootstrap. Draws \u00bd: mean P1 score, paired t-test. B7-PEN*: the live 7\u00d77 rules (see Table 1). RQ2 (secondary): only seeds whose random first move is the centre. Holm correction over all 104 tests of the study as one family.",
+      "rows": 14
+    },
+    "table3_k_sensitivity": {
+      "caption": "Sensitivity to the number of random opening moves (K = 2 vs K = 4), lower strength",
+      "label": "tab:k",
+      "notes": "Same game numbers (seeds) in both runs. \u0394: exact McNemar; Newcombe CI. Outcome mix: chi-square on K \u00d7 {P1, P2, draw}. Holm correction over all 104 tests of the study as one family.",
+      "rows": 2
+    },
+    "tableS1_strength": {
+      "caption": "Effect of bot strength on the P1 win rate (higher minus lower)",
+      "label": "tab:strength",
+      "notes": "Paired by game number (same seed and opening); exact McNemar; Newcombe CI. Holm correction over all 104 tests of the study as one family.",
+      "rows": 10
+    },
+    "tableS2_outcome_mix": {
+      "caption": "Outcome distributions (P1 win / P2 win / draw) compared by chi-square",
+      "label": "tab:chi",
+      "notes": "Treats the paired samples as independent (conservative). MDE (V): smallest Cram\u00e9r's V detectable with 80% power. Holm correction over all 104 tests of the study as one family.",
+      "rows": 8
+    },
+    "table4_energy": {
+      "caption": "Energy use and emissions of the simulations (CodeCarbon, offline, India grid)",
+      "label": "tab:energy",
+      "notes": "Measured by CodeCarbon in machine mode (whole computer); CPU power from the processor's energy counters, GPU from NVML, RAM estimated. Emissions use CodeCarbon's carbon intensity for India.",
+      "rows": 3
+    }
+  },
+  "n_tests": 104
+}

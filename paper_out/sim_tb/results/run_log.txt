@@ -1,0 +1,23 @@
+=== 2026-12-31T15:11:13 start full -> results\raw\run_20261231T151104_census
+    machine={"platform": "Windows-10-10.0.26300-SP0", "processor": "AMD64 Family 26 Model 36 Stepping 0, AuthenticAMD", "python": "3.11.9", "cpu_count": 24, "packages": {"numpy": "2.4.6", "pandas": "3.1.2", "scipy": "1.17.1", "statsmodels": "0.15.0"}}
+    engine 6x6/7x7: rust (prebuilt penta_engine.dll); dll sha256=a35f1e90bead5bde26e499a776b398d446e024b5041025a8bbf2442bdbc9be69; git=669562f4a65cef03b1eed3d01c85d00194ff5abe
+    games=900 k=4 master_seed=20261218 levels=['lower', 'higher'] conditions=['B6-TB-ALL1', 'B6-TB-ALL2'] subsets={}
+[2026-12-31T15:11:13] run_20261231T151104_census: 3600 tasks, 0 already done, 3600 to run, workers=12, batch=96
+[2026-12-31T15:11:13] run_20261231T151104_census: priority below_normal (process 28868: below_normal); workers below_normal
+[2026-12-31T15:11:13] run_20261231T151104_census: keep-awake on (idle sleep blocked)
+[2026-12-31T15:11:13] run_20261231T151104_census: power throttling off (high QoS) for the main process and workers
+[2026-12-31T15:11:20] run_20261231T151104_census: CodeCarbon offline tracker (machine, IND) -> C:\pentaprotocol\paper_out\sim_tb\results\carbon\emissions.csv, project run_20261231T151104_census
+[2026-12-31T15:42:57] run_20261231T151104_census: game 854 B6-TB-ALL1 machine_god: real-time guard: 64.8 s at ply 11; played again -> P1_win
+[2026-12-31T15:42:58] run_20261231T151104_census: game 858 B6-TB-ALL1 machine_god: real-time guard: 61.5 s at ply 5; played again -> P1_win
+[2026-12-31T15:45:03] run_20261231T151104_census: CodeCarbon: 0.0351 kg CO2eq, 0.0524 kWh over 0.56 h
+[2026-12-31T15:45:03] run_20261231T151104_census: finished 3600 games in 33.7 min: {'P1_win': 2203, 'P2_win': 1335, 'draw': 62}
+=== 2026-12-31T15:45:03 end full: {'P1_win': 2203, 'P2_win': 1335, 'draw': 62}
+=== 2026-12-31T15:45:15 start full -> results\raw\run_20261231T154512_tests
+    machine={"platform": "Windows-10-10.0.26300-SP0", "processor": "AMD64 Family 26 Model 36 Stepping 0, AuthenticAMD", "python": "3.11.9", "cpu_count": 24, "packages": {"numpy": "2.4.6", "pandas": "3.1.2", "scipy": "1.17.1", "statsmodels": "0.15.0"}}
+    engine 6x6/7x7: rust (prebuilt penta_engine.dll); dll sha256=a35f1e90bead5bde26e499a776b398d446e024b5041025a8bbf2442bdbc9be69; git=669562f4a65cef03b1eed3d01c85d00194ff5abe
+    games=1000 k=4 master_seed=20261218 levels=['lower', 'higher'] conditions=['B6-TB-NONE', 'B6-TB-T1', 'B6-TB-T2', 'B6-TB-C1', 'B6-TB-C2', 'B6-TB-L1', 'B6-TB-L2'] subsets={}
+[2026-12-31T15:45:15] run_20261231T154512_tests: 14000 tasks, 0 already done, 14000 to run, workers=12, batch=96
+[2026-12-31T15:45:15] run_20261231T154512_tests: priority below_normal (process 34932: below_normal); workers below_normal
+[2026-12-31T15:45:15] run_20261231T154512_tests: keep-awake on (idle sleep blocked)
+[2026-12-31T15:45:15] run_20261231T154512_tests: power throttling off (high QoS) for the main process and workers
+[2026-12-31T15:45:20] run_20261231T154512_tests: CodeCarbon offline tracker (machine, IND) -> C:\pentaprotocol\paper_out\sim_tb\results\carbon\emissions.csv, project run_20261231T154512_tests

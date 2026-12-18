@@ -1,0 +1,4 @@
+﻿Part,Sessions,"Tracked time, h","Energy, kWh","CPU, kWh","GPU, kWh","RAM, kWh","Emissions, kg CO2e"
+Main run,4,21.04,1.574,0.728,0.426,0.420,1.055
+K-sensitivity run,1,0.05,0.004,0.002,0.001,0.001,0.003
+Total,5,21.09,1.579,0.730,0.427,0.421,1.058

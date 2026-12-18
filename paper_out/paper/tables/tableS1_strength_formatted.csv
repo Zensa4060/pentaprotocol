@@ -1,0 +1,11 @@
+﻿Condition,Strengths (higher vs lower),Pairs,"Δ P1 win rate, pp [95% CI]",MDE,p (raw),p (Holm)
+B5-FREE,Hard vs Medium,"2,500","+7.0 [+5.1, +8.8]",2.7,<0.001,<0.001
+B5-BLOCK,Hard vs Medium,"2,500","+9.0 [+6.5, +11.5]",3.6,<0.001,<0.001
+B5-FREE-C,Hard vs Medium,"2,500","+4.9 [+3.0, +6.8]",2.7,<0.001,<0.001
+B5-PEN-C,Hard vs Medium,"2,500","+9.2 [+7.3, +11.0]",2.7,<0.001,<0.001
+B6-BASE,Machine God vs Normal,"2,500","-11.8 [-13.8, -9.7]",3.0,<0.001,<0.001
+B7-FREE,Danger vs Hard,"2,500","-0.6 [-3.2, +1.9]",3.7,0.649,1.000
+B7-BLOCK,Danger vs Hard,"2,500","-1.1 [-3.5, +1.4]",3.5,0.407,1.000
+B7-BAN2,Danger vs Hard,"2,500","-1.2 [-3.7, +1.4]",3.6,0.387,1.000
+B7-FREE-C,Danger vs Hard,"2,500","+5.4 [+2.8, +8.0]",3.7,<0.001,<0.001
+B7-PEN-C,Danger vs Hard,"2,500","+12.2 [+9.8, +14.6]",3.5,<0.001,<0.001

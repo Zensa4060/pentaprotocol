@@ -1,0 +1,44 @@
+{
+  "run_dir": "C:/pentaprotocol/.claude/worktrees/funny-shamir-91580d/research/results/raw/run_20261218T164713",
+  "ksens_dir": "C:/pentaprotocol/.claude/worktrees/funny-shamir-91580d/research/results/raw/run_20261219T131108_ksens_k2",
+  "games_planned": 50294,
+  "games_done": 16886,
+  "complete": false,
+  "games_read": 17133,
+  "games_used": 16886,
+  "games_valid": 16886,
+  "excluded_by_design": {
+    "B5-PEN_hard": 62,
+    "B5-PEN_medium": 62,
+    "B7-PEN_danger": 61,
+    "B7-PEN_hard": 62
+  },
+  "excluded_by_design_note": "PEN rows on seeds whose random first move is not the centre, kept from before the design change; identical to FREE (see pen_equals_free_check)",
+  "pen_equals_free_check": [
+    {
+      "board": "5x5",
+      "strength": "hard",
+      "pairs": 62,
+      "identical": 62
+    },
+    {
+      "board": "5x5",
+      "strength": "medium",
+      "pairs": 62,
+      "identical": 62
+    },
+    {
+      "board": "7x7",
+      "strength": "danger",
+      "pairs": 61,
+      "identical": 61
+    },
+    {
+      "board": "7x7",
+      "strength": "hard",
+      "pairs": 62,
+      "identical": 62
+    }
+  ],
+  "ksens_games": 1000
+}
