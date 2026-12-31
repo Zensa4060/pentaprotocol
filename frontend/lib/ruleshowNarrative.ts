@@ -77,7 +77,7 @@ export const RULESHOW_BLOCKS_6X6: RuleshowRuleBlock[] = [
   {
     id: "timebreaker",
     title: "TIMEBREAKER (GAME 6 ON THIS LEG)",
-    detail: `Before the third game on 6×6, Timebreaker runs: a coin toss picks a toss winner. They choose between (A) assigning the reduced match clock (1:00) to one player for that game, or (B) entering the secret “special cell” path where the chooser picks a trapped cell — playing there transfers ownership of the stone to the trap owner. Follow the on-screen flow for exact picks.`,
+    detail: `Before the third game on 6×6, Timebreaker runs: a coin toss picks a toss winner. They either (A) take the secret special cell, and the other player decides who plays first, or (B) decide who plays first, and the other player gets the special cell. Whoever gets the special cell also plays that game on a reduced 1:00 match clock. Any stone placed on that cell, by either player, belongs to the cell’s owner. Follow the on-screen flow for exact picks.`,
   },
 ];
 
