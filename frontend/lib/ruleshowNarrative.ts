@@ -77,7 +77,7 @@ export const RULESHOW_BLOCKS_6X6: RuleshowRuleBlock[] = [
   {
     id: "timebreaker",
     title: "TIMEBREAKER (GAME 6 ON THIS LEG)",
-    detail: `Before the third game on 6×6, Timebreaker runs: a coin toss picks a toss winner. They choose between (A) assigning the reduced match clock (1:00) to one player for that game, or (B) entering the secret “special cell” path where the chooser picks a trapped cell — playing there transfers ownership of the stone to the trap owner. Follow the on-screen flow for exact picks.`,
+    detail: `Before the third game on 6×6, Timebreaker runs: a coin toss picks a toss winner. They either (A) take the secret special cell, and the other player decides who plays first, or (B) decide who plays first, and the other player gets the special cell. Whoever gets the special cell also plays that game on a reduced 1:00 match clock. Any stone placed on that cell, by either player, belongs to the cell’s owner. Follow the on-screen flow for exact picks.`,
   },
 ];
 
@@ -90,7 +90,7 @@ export const RULESHOW_BLOCKS_7X7: RuleshowRuleBlock[] = [
   {
     id: "turns",
     title: "TURNS, TOKEN, OPENING",
-    detail: `Alternating play with the match clock. The engine may grant a one-time extra-turn token on 7×7 (shown in-game when active). Centre / opening constraints follow the engine for this size — not the 5×5 C3 rule.`,
+    detail: `Alternating play with the match clock. In the first two games on 7×7 the centre rule applies to D4. In the third game (Mindbreaker) the centre rule is off, and one player holds a one-time extra-turn token (shown in-game when active).`,
   },
   {
     id: "line",
@@ -110,7 +110,7 @@ export const RULESHOW_BLOCKS_7X7: RuleshowRuleBlock[] = [
   {
     id: "mindbreaker",
     title: "MINDBREAKER (GAME 9 ON THIS LEG)",
-    detail: `Before the third game on 7×7, Mindbreaker runs: toss winner picks between the extra-turn token track or the pattern-ban track (hiding a pattern class from one side). Ban and token behaviour follow the on-screen Rulebreaker steps.`,
+    detail: `Before the third game on 7×7, Mindbreaker runs: the toss winner takes either the extra-turn token or the pattern ban, and the other player automatically gets the one left over. The token works once, on any of your turns: you place two stones in that turn. The ban removes two shapes for the opponent only; they still work for the player who banned them, and the opponent is not told which two. Lines and diagonals can’t be banned. The toss loser decides who plays first, and the centre rule is off for this game.`,
   },
 ];
 
