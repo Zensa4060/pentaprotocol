@@ -394,7 +394,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         bullets: [
           "5×5 — C3 is the true centre. Centre rule applies.",
           "6×6 — there is no single centre tile (the middle is a 2×2 block). Centre rule does NOT apply — open anywhere safely on game\u00a01.",
-          "7×7 — D4 is the true centre. Centre rule applies, and the extra-turn token stays in play for the whole leg.",
+          "7×7 — D4 is the true centre. Centre rule applies in games 7 and 8. It is off in game 9 (Mindbreaker).",
         ],
         boards: [
           { size: 5, supported: true, label: "5×5", note: "Centre = C3" },
@@ -832,14 +832,15 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         id: "mindbreaker",
         title: "Mindbreaker · Game 9 (7×7)",
         body:
-          "Before game 9 on the 7×7 leg the toss winner reshapes the pattern pool for that game — forcing the opponent to play against an unfamiliar structural rule-set. Line-win and path-win conditions still apply on top.",
+          "Before game 9 on the 7×7 leg the toss winner takes one of two perks, and the other player automatically gets the one left over. The toss loser decides who plays first. The centre rule is off for this game.",
         variant: "mindbreaker",
         bullets: [
-          "Option A — Pick two extra patterns: mid-game the chooser adds two bonus win patterns only they can complete.",
-          "Option B — Ban a pattern: one normally-valid pattern is removed; if the opponent completes it, nothing happens.",
+          "Option A — Extra-turn token: once, on any of your turns, you place two stones instead of one.",
+          "Option B — Ban two patterns: those two shapes stop working for the opponent only. They still work for you, and the opponent is not told which ones.",
+          "Lines and diagonals can never be banned.",
         ],
         syrosQuote:
-          "Mindbreaker changes available pattern logic for one side. Recognition errors increase when expected shapes are removed or added.",
+          "Mindbreaker gives one side an extra stone and the other side a hidden ban. If a shape does not win, assume it was banned.",
       },
       {
         kind: "breaker-diagram",

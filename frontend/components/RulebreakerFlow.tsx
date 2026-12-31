@@ -755,7 +755,7 @@ export function RulebreakerFlow({
       title = `${nameOf(tossWinner!)} WON THE TOSS — CHOOSE YOUR RULE`;
       if (is7x7) {
         leftLabel = "EXTRA TURN\nTOKEN";
-        rightLabel = "BAN A\nPATTERN";
+        rightLabel = "BAN TWO\nPATTERNS";
       } else if (is6x6) {
         leftLabel = "OWN SPECIAL\nGRID CELL";
         rightLabel = "CHOOSE WHO\nWILL PLAY FIRST";
@@ -826,10 +826,10 @@ export function RulebreakerFlow({
               </div>
             )}
             {phase === "who_first_loser" && is7x7 && winnerPickedRule === "extra_turn" && mySlot === tossWinner && (
-              <div style={{ fontFamily: t.fontDisplay, fontSize: 16, fontWeight: 700, color: winCol }}>EXTRA TURN TOKEN (opponent banned a pattern — hidden from you for the full 7×7 game and on the match results screen; Career shows which pattern)</div>
+              <div style={{ fontFamily: t.fontDisplay, fontSize: 16, fontWeight: 700, color: winCol }}>EXTRA TURN TOKEN (opponent banned two patterns for you — hidden from you for the full 7×7 game and on the match results screen; Career shows which ones)</div>
             )}
             {phase === "who_first_loser" && is7x7 && winnerPickedRule === "ban" && mySlot === tossLoser && (
-              <div style={{ fontFamily: t.fontDisplay, fontSize: 16, fontWeight: 700, color: loseCol }}>EXTRA TURN TOKEN — you also choose who plays first. Opponent banned a pattern hidden from you for the full 7×7 game and on the results screen (Career shows which pattern).</div>
+              <div style={{ fontFamily: t.fontDisplay, fontSize: 16, fontWeight: 700, color: loseCol }}>EXTRA TURN TOKEN — you also choose who plays first. Opponent banned two patterns for you, hidden from you for the full 7×7 game and on the results screen (Career shows which ones).</div>
             )}
           </div>
         )}
@@ -929,14 +929,14 @@ export function RulebreakerFlow({
 
         <div style={{ fontFamily: t.fontBody, fontSize: 14, color: t.textMuted, textAlign: "center", maxWidth: 500 }}>
           Choose {is7x7 ? "two patterns" : "one pattern"} to <span style={{ color: "#EF4444", fontWeight: 700 }}>remove</span> from Round 3.
-          The remaining patterns will be the win conditions. ({rbBannedPatterns.length}/{is7x7 ? 2 : 1})
+          {is7x7 ? "They stop working for your opponent only; you can still win with them." : "The remaining patterns will be the win conditions."} ({rbBannedPatterns.length}/{is7x7 ? 2 : 1})
           {!isWinnerBanning && winnerPickedRule === "extra_turn" ? (
             <span style={{ display: "block", marginTop: 10, color: t.textSecondary }}>
-              Your ban stays hidden from the toss winner for the entire 7×7 game and on the match results screen; Career shows which pattern was banned.
+              Your bans stay hidden from the toss winner for the entire 7×7 game and on the match results screen; Career shows which patterns were banned.
             </span>
           ) : isWinnerBanning && is7x7 && winnerPickedRule === "ban" ? (
             <span style={{ display: "block", marginTop: 10, color: t.textSecondary }}>
-              Your ban stays hidden from your opponent in the match UI for the entire 7×7 game and on the results screen; Career shows which pattern was banned.
+              Your bans stay hidden from your opponent in the match UI for the entire 7×7 game and on the results screen; Career shows which patterns were banned.
             </span>
           ) : null}
         </div>

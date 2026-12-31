@@ -1479,10 +1479,10 @@ function MiniBoard({
           />
           {/* Ban slash across the pattern */}
           <line
-            x1={banPath[0][1] * cell}
-            y1={banPath[banPath.length - 1][0] * cell + cell}
-            x2={banPath[banPath.length - 1][1] * cell + cell}
-            y2={banPath[0][0] * cell}
+            x1={Math.min(...banPath.map(([, c]) => c)) * cell}
+            y1={Math.max(...banPath.map(([r]) => r)) * cell + cell}
+            x2={Math.max(...banPath.map(([, c]) => c)) * cell + cell}
+            y2={Math.min(...banPath.map(([r]) => r)) * cell}
             stroke="#ff2a2a"
             strokeWidth={5}
             opacity={0.85}
@@ -1613,9 +1613,8 @@ function RulebreakerDiagram({ themeT, compact = false }: { themeT: (typeof THEME
 }
 
 function MindbreakerDiagram({ themeT, compact = false }: { themeT: (typeof THEMES)[ThemeId]; compact?: boolean }) {
-  /* Seven-by-seven mid-game snapshot. P1 has two bonus-pattern options
-     circled mid-play; both would complete an extra win geometry that only
-     P1 can claim. */
+  /* Seven-by-seven mid-game snapshot. P1 cashes the extra-turn token: the
+     two ringed stones are both placed in the same turn. */
   const midPanelStones: Array<{ r: number; c: number; p: "P1" | "P2"; hint?: boolean }> = [
     { r: 3, c: 3, p: "P1" },
     { r: 3, c: 2, p: "P1" },
@@ -1628,16 +1627,16 @@ function MindbreakerDiagram({ themeT, compact = false }: { themeT: (typeof THEME
   return (
     <div style={{ display: "flex", gap: compact ? 12 : 22, flexWrap: "wrap", justifyContent: "center" }}>
       <DiagramPanel
-        label="Option A · Pick two bonus patterns"
-        description="Mid-game, P1 picks two extra cells (ringed) that only count as wins for them."
+        label="Option A · Extra-turn token"
+        description="P1 uses the token once and places two stones (ringed) in the same turn."
         themeT={themeT}
         compact={compact}
       >
         <MiniBoard size={7} themeT={themeT} cell={cell} stones={midPanelStones} />
       </DiagramPanel>
       <DiagramPanel
-        label="Option B · Pattern banned"
-        description="A chosen pattern stops counting — here P2 lines up a diagonal, but the ban nullifies the win."
+        label="Option B · Two patterns banned"
+        description="P1 banned two shapes for P2 only. Here P2 completes a banned V-shape, so it does not win."
         themeT={themeT}
         compact={compact}
       >
@@ -1650,13 +1649,13 @@ function MindbreakerDiagram({ themeT, compact = false }: { themeT: (typeof THEME
             { r: 1, c: 1, p: "P2" },
             { r: 2, c: 2, p: "P2" },
             { r: 3, c: 3, p: "P2" },
-            { r: 4, c: 4, p: "P2" },
-            { r: 5, c: 5, p: "P2" },
-            { r: 6, c: 6, p: "P2" },
+            { r: 4, c: 2, p: "P2" },
+            { r: 5, c: 1, p: "P2" },
+            { r: 6, c: 0, p: "P2" },
             { r: 0, c: 6, p: "P1" },
-            { r: 6, c: 0, p: "P1" },
+            { r: 6, c: 6, p: "P1" },
           ]}
-          banPath={[[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6]]}
+          banPath={[[0, 0], [1, 1], [2, 2], [3, 3], [4, 2], [5, 1], [6, 0]]}
         />
       </DiagramPanel>
     </div>

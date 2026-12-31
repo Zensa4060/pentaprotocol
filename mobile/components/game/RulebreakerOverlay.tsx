@@ -7,7 +7,7 @@
  *  - 6×6 Timebreaker: toss winner picks OWN SPECIAL GRID CELL (warning →
  *    1:00 timer → secret cell select → loser picks who plays first) or
  *    CHOOSE WHO WILL PLAY FIRST (loser gets the cell + 1:00 timer).
- *  - 7×7 Mindbreaker: toss winner picks EXTRA TURN TOKEN or BAN A PATTERN;
+ *  - 7×7 Mindbreaker: toss winner picks EXTRA TURN TOKEN or BAN TWO PATTERNS;
  *    the other side automatically gets the remaining perk. Bans (2) hit only
  *    the banner's opponent and stay hidden from them; the toss loser always
  *    picks who plays first.
@@ -518,7 +518,7 @@ export function RulebreakerOverlay({
   } else if (phase === "rule_choice") {
     const labels =
       gridSize === 7
-        ? { left: "Extra turn\ntoken", right: "Ban a\npattern" }
+        ? { left: "Extra turn\ntoken", right: "Ban two\npatterns" }
         : gridSize === 6
         ? { left: "Own special\ngrid cell", right: "Choose who\nwill play first" }
         : { left: "Decide who\nplays first", right: "Block C3\nfirst move" };

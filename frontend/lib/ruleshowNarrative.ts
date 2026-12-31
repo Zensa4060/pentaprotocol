@@ -90,7 +90,7 @@ export const RULESHOW_BLOCKS_7X7: RuleshowRuleBlock[] = [
   {
     id: "turns",
     title: "TURNS, TOKEN, OPENING",
-    detail: `Alternating play with the match clock. The engine may grant a one-time extra-turn token on 7×7 (shown in-game when active). Centre / opening constraints follow the engine for this size — not the 5×5 C3 rule.`,
+    detail: `Alternating play with the match clock. In the first two games on 7×7 the centre rule applies to D4. In the third game (Mindbreaker) the centre rule is off, and one player holds a one-time extra-turn token (shown in-game when active).`,
   },
   {
     id: "line",
@@ -110,7 +110,7 @@ export const RULESHOW_BLOCKS_7X7: RuleshowRuleBlock[] = [
   {
     id: "mindbreaker",
     title: "MINDBREAKER (GAME 9 ON THIS LEG)",
-    detail: `Before the third game on 7×7, Mindbreaker runs: toss winner picks between the extra-turn token track or the pattern-ban track (hiding a pattern class from one side). Ban and token behaviour follow the on-screen Rulebreaker steps.`,
+    detail: `Before the third game on 7×7, Mindbreaker runs: the toss winner takes either the extra-turn token or the pattern ban, and the other player automatically gets the one left over. The token works once, on any of your turns: you place two stones in that turn. The ban removes two shapes for the opponent only; they still work for the player who banned them, and the opponent is not told which two. Lines and diagonals can’t be banned. The toss loser decides who plays first, and the centre rule is off for this game.`,
   },
 ];
 
